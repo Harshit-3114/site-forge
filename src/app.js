@@ -903,7 +903,8 @@ document.querySelectorAll('.cmd-item').forEach((item) => {
   item.addEventListener('click', () => {
     const action = item.dataset.cmd;
     commandDialog?.close();
-    if (action === 'export') $('#exportBtn')?.click();
+    if (action === 'landing') window.location.href = 'landing.html';
+    else if (action === 'export') $('#exportBtn')?.click();
     else if (action === 'new') $('#newProjectBtn')?.click();
     else if (action === 'ai') document.querySelector('.open-settings')?.click();
     else if (action === 'theme') $('#themeToggle')?.click();
@@ -931,6 +932,63 @@ composerInput?.addEventListener('input', () => {
 $('#chatForm')?.addEventListener('submit', () => {
   requestAnimationFrame(() => { if (composerInput) composerInput.style.height = ''; });
 });
+
+// Resizable panes: drag or arrow-key the splitters; sizes persist.
+const bxLayout = $('.layout3');
+function persistLayout() {
+  try {
+    localStorage.setItem('siteforge-layout', JSON.stringify({
+      sidebar: parseInt(bxLayout?.style.getPropertyValue('--sidebar-w') ?? '', 10) || undefined,
+      chat: parseInt(bxLayout?.style.getPropertyValue('--chat-w') ?? '', 10) || undefined,
+    }));
+  } catch { /* private mode */ }
+}
+try {
+  const savedLayout = JSON.parse(localStorage.getItem('siteforge-layout') || 'null');
+  if (savedLayout && bxLayout) {
+    if (savedLayout.sidebar) bxLayout.style.setProperty('--sidebar-w', `${savedLayout.sidebar}px`);
+    if (savedLayout.chat) bxLayout.style.setProperty('--chat-w', `${savedLayout.chat}px`);
+  }
+} catch { /* private mode */ }
+function initSplitter(el, kind) {
+  if (!el || !bxLayout) return;
+  const isSidebar = kind === 'sidebar';
+  const prop = isSidebar ? '--sidebar-w' : '--chat-w';
+  const min = isSidebar ? 220 : 320;
+  const max = isSidebar ? 420 : 760;
+  const clampPx = (v) => Math.min(max, Math.max(min, Math.round(v)));
+  const baseWidth = () => (isSidebar ? $('.sidebar') : $('.chatpane'))?.getBoundingClientRect().width || (isSidebar ? 264 : 480);
+  el.addEventListener('pointerdown', (e) => {
+    if (window.innerWidth <= 1250 || bxLayout.classList.contains('sidebar-collapsed')) return;
+    e.preventDefault();
+    bxLayout.style.transition = 'none';
+    el.setPointerCapture(e.pointerId);
+    const startX = e.clientX;
+    const startW = baseWidth();
+    const move = (ev) => {
+      bxLayout.style.setProperty(prop, `${clampPx(startW + ev.clientX - startX)}px`);
+    };
+    const up = () => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      bxLayout.style.transition = '';
+      persistLayout();
+      requestAnimationFrame(updateMeasureReadout);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+  });
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const dir = e.key === 'ArrowRight' ? 16 : -16;
+    bxLayout.style.setProperty(prop, `${clampPx(baseWidth() + dir)}px`);
+    persistLayout();
+  });
+}
+initSplitter($('#splitSidebar'), 'sidebar');
+initSplitter($('#splitChat'), 'chat');
+$('#showSidebarBtn')?.addEventListener('click', () => $('#sidebarToggle')?.click());
 
 $('#sidebarToggle')?.addEventListener('click', () => {
   const layout = $('.layout3');

@@ -15,6 +15,7 @@
 </head>
 <body class="auth-locked">
   <a class="skip-link" href="#chat-input">Skip to chat</a>
+  <button class="btn btn-ghost btn-small show-sidebar-btn" id="showSidebarBtn" type="button">Show panel</button>
 
   <section class="auth-gate" id="authGate" aria-labelledby="gateTitle">
     <div class="gate-brand-panel">
@@ -66,50 +67,32 @@
     </div>
   </section>
 
-  <header class="topbar">
-    <div class="brand">
-      <button class="btn btn-ghost btn-small" id="sidebarToggle" type="button" aria-label="Toggle sidebar" aria-expanded="true" data-tip="Collapse sidebar">Sidebar</button>
-      <span class="brand-mark" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l2.4 6.2L21 9.3l-5 4.4 1.6 6.5L12 16.7l-5.6 3.5L8 13.7 3 9.3l6.6-1.1L12 2z" fill="currentColor"/></svg>
-      </span>
-      <h1 class="brand-name">SiteForge</h1>
-      <span class="vdiv" aria-hidden="true"></span>
-      <span class="project-name" id="projectName">Untitled site</span>
-    </div>
-    <div class="top-actions">
-      <span class="score-pill" id="scorePill" role="status" aria-label="Audit score">Audit -/100</span>
-      <span class="auth-area" id="authArea">
-        <button class="btn btn-ghost" id="loginBtn" type="button">Log in</button>
-        <button class="btn btn-ghost" id="signupBtn" type="button" hidden>Sign up</button>
-      </span>
-      <span class="auth-user" id="authUser" hidden>
-        <span class="auth-email" id="authEmail"></span>
-        <button class="btn btn-ghost btn-small" id="sessionsBtn" type="button">Sessions</button>
-        <button class="btn btn-ghost btn-small" id="logoutBtn" type="button">Log out</button>
-      </span>
-      <span class="vdiv" aria-hidden="true"></span>
-      <button class="btn btn-ghost open-settings" type="button">AI settings</button>
-      <button class="btn btn-ghost btn-small" id="themeToggle" type="button" aria-pressed="false" data-tip="Toggle dark theme (⌘K for commands)">Dark</button>
-      <button class="btn btn-primary" id="exportBtn" type="button">Export .zip <span class="btn-arrow" aria-hidden="true">↗</span></button>
-      <a class="btn btn-ghost" href="landing.html">Landing page</a>
-      <a class="btn btn-ghost" href="https://github.com/Harshit-3114/site-forge" target="_blank" rel="noopener">GitHub</a>
-    </div>
-  </header>
-
   <main class="layout3">
     <aside class="sidebar" aria-label="Projects">
-      <section class="side-section">
-        <button class="btn btn-ghost btn-full" id="newProjectBtn" type="button">+ New project</button>
-        <h2 class="side-h side-h-spaced">Projects</h2>
-        <div class="project-list" id="projectList"></div>
-      </section>
+      <div class="side-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l2.4 6.2L21 9.3l-5 4.4 1.6 6.5L12 16.7l-5.6 3.5L8 13.7 3 9.3l6.6-1.1L12 2z" fill="currentColor"/></svg>
+        </span>
+        <h1 class="brand-name">SiteForge</h1>
+        <button class="btn btn-ghost btn-small" id="sidebarToggle" type="button" aria-label="Collapse sidebar" aria-expanded="true">Hide</button>
+      </div>
+      <p class="project-name side-project-name" id="projectName">Untitled site</p>
+      <details class="side-details" open>
+        <summary class="side-h side-summary">Projects</summary>
+        <div class="side-details-body">
+          <button class="btn btn-ghost btn-full" id="newProjectBtn" type="button">+ New project</button>
+          <div class="project-list" id="projectList"></div>
+        </div>
+      </details>
 
-      <section class="side-section">
-        <h2 class="side-h">AI provider</h2>
-        <p class="provider-status" id="providerStatus">No AI key, template mode</p>
-        <button class="btn btn-ghost btn-small ai-cta open-settings" id="sidebarAiBtn" type="button">Add your AI key</button>
-        <p class="hint">Keys stay in this browser, sent only to your chosen provider.</p>
-      </section>
+      <details class="side-details" open>
+        <summary class="side-h side-summary">AI provider</summary>
+        <div class="side-details-body">
+          <p class="provider-status" id="providerStatus">No AI key, template mode</p>
+          <button class="btn btn-ghost btn-small ai-cta open-settings" id="sidebarAiBtn" type="button">Add your AI key</button>
+          <p class="hint">Keys stay in this browser, sent only to your chosen provider.</p>
+        </div>
+      </details>
 
       <details class="side-details">
         <summary class="side-h side-summary">GitHub</summary>
@@ -148,7 +131,7 @@
       </details>
 
       <details class="side-section template-brief" id="templateBrief">
-        <summary>Template brief <span class="summary-note">no AI key needed</span></summary>
+        <summary class="side-h side-summary">Template brief <span class="summary-note">no AI key needed</span></summary>
         <form id="brief-form">
           <label class="field">
             <span>Business name</span>
@@ -214,7 +197,24 @@
           <p class="hint">Deterministic, offline, always audit-clean. Add an AI key to generate from chat instead, with the same design, security and audit rules enforced.</p>
         </form>
       </details>
+      <div class="side-account">
+        <span class="auth-area" id="authArea">
+          <button class="btn btn-ghost btn-small" id="loginBtn" type="button">Log in</button>
+          <button class="btn btn-ghost" id="signupBtn" type="button" hidden>Sign up</button>
+        </span>
+        <span class="auth-user" id="authUser" hidden>
+          <span class="auth-email" id="authEmail"></span>
+          <button class="btn btn-ghost btn-small" id="sessionsBtn" type="button">Sessions</button>
+          <button class="btn btn-ghost btn-small" id="logoutBtn" type="button">Log out</button>
+        </span>
+        <button class="btn btn-ghost btn-small" id="themeToggle" type="button" aria-pressed="false" data-tip="Toggle dark theme (⌘K for commands)">Dark</button>
+      </div>
+      <p class="side-foot-links">
+        <a href="landing.html">Landing page</a>
+        <a href="https://github.com/Harshit-3114/site-forge" target="_blank" rel="noopener">GitHub repo</a>
+      </p>
     </aside>
+    <div class="splitter" id="splitSidebar" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize sidebar" data-split="sidebar"></div>
 
     <section class="chatpane" aria-label="Chat">
       <div class="chat-head">
@@ -242,6 +242,7 @@
       </form>
       <p class="typing" id="typingIndicator" role="status" hidden><span></span><span></span><span></span> Thinking…</p>
     </section>
+    <div class="splitter" id="splitChat" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize chat pane" data-split="chat"></div>
 
     <section class="stage" aria-label="Generated site">
       <div class="stage-toolbar">
@@ -253,10 +254,14 @@
           <button type="button" role="tab" aria-controls="pane-history" data-view="history" aria-pressed="false">History</button>
           <button type="button" role="tab" aria-controls="pane-images" data-view="images" aria-pressed="false">Images</button>
         </div>
-        <div class="seg seg-devices" id="deviceSeg" role="group" aria-label="Preview device">
-          <button type="button" data-device="desktop" aria-pressed="true">Desktop</button>
-          <button type="button" data-device="tablet" aria-pressed="false">Tablet</button>
-          <button type="button" data-device="mobile" aria-pressed="false">Mobile</button>
+        <div class="stage-actions">
+          <span class="score-pill" id="scorePill" role="status" aria-label="Audit score">Audit -/100</span>
+          <button class="btn btn-primary btn-small" id="exportBtn" type="button">Export .zip <span class="btn-arrow" aria-hidden="true">↗</span></button>
+          <div class="seg seg-devices" id="deviceSeg" role="group" aria-label="Preview device">
+            <button type="button" data-device="desktop" aria-pressed="true">Desktop</button>
+            <button type="button" data-device="tablet" aria-pressed="false">Tablet</button>
+            <button type="button" data-device="mobile" aria-pressed="false">Mobile</button>
+          </div>
         </div>
       </div>
 
@@ -531,6 +536,7 @@
   <dialog class="settings-dialog command-dialog" id="commandDialog" aria-label="Command palette">
     <input class="cmd-input" id="cmdInput" type="text" placeholder="Type a command, export, theme, views…" autocomplete="off" aria-label="Command search">
     <div class="cmd-list" id="cmdList">
+      <button type="button" class="cmd-item" data-cmd="landing"><span>Open landing page</span><span class="cmd-hint">Marketing site</span></button>
       <button type="button" class="cmd-item" data-cmd="export"><span>Export ZIP</span><span class="cmd-hint">Download site</span></button>
       <button type="button" class="cmd-item" data-cmd="new"><span>New project</span><span class="cmd-hint">Fresh canvas</span></button>
       <button type="button" class="cmd-item" data-cmd="ai"><span>AI settings</span><span class="cmd-hint">Provider &amp; key</span></button>
