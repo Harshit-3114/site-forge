@@ -5,59 +5,115 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SiteForge — chat-to-website builder, secure by construction</title>
   <meta name="description" content="Describe a website in chat and get a designed, secured, audited static site. Bring your own AI key — it stays in your browser.">
-  <meta name="theme-color" content="#0b0e13">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e0a92e'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='34' font-weight='700' text-anchor='middle' fill='%231a1204'%3ES%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <meta name="theme-color" content="#09090b">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e8b33c'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='34' font-weight='700' text-anchor='middle' fill='%23221600'%3ES%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
-<body>
+<body class="auth-locked">
   <a class="skip-link" href="#chat-input">Skip to chat</a>
+
+  <section class="auth-gate" id="authGate" aria-labelledby="gateTitle">
+    <div class="gate-brand-panel">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l2.4 6.2L21 9.3l-5 4.4 1.6 6.5L12 16.7l-5.6 3.5L8 13.7 3 9.3l6.6-1.1L12 2z" fill="currentColor"/></svg>
+        </span>
+        <span class="brand-name">SiteForge</span>
+      </div>
+      <p class="gate-headline">Build websites that <span class="accent">ship</span>.</p>
+      <div class="gate-proofs">
+        <div class="gate-proof">
+          <span class="num">01</span>
+          <p><strong>Designed from tokens</strong>Every site starts from a design system — palette, type and spacing decided once, applied everywhere.</p>
+        </div>
+        <div class="gate-proof">
+          <span class="num">02</span>
+          <p><strong>Secured by construction</strong>CSP, headers, hashing and rate limits are enforced by the builder, not left to chance.</p>
+        </div>
+        <div class="gate-proof">
+          <span class="num">03</span>
+          <p><strong>Audited before done</strong>26 checks across SEO, accessibility, security and performance — 100/100 before export.</p>
+        </div>
+      </div>
+    </div>
+    <div class="auth-gate-main">
+      <div class="auth-gate-card">
+        <h1 id="gateTitle">Welcome to SiteForge</h1>
+        <p class="dialog-note">Sign in to sync your projects, or create an account to get started. Your workspace stays private until you do.</p>
+        <div class="seg gate-tabs" role="group" aria-label="Account mode">
+          <button type="button" id="gateTabLogin" aria-pressed="true">Log in</button>
+          <button type="button" id="gateTabSignup" aria-pressed="false">Create account</button>
+        </div>
+        <form id="gateForm">
+          <label class="field" id="gateNameField" hidden><span>Name</span><input id="gateName" type="text" autocomplete="name"></label>
+          <label class="field"><span>Email</span><input id="gateEmail" type="email" autocomplete="email" required></label>
+          <label class="field"><span>Password</span><input id="gatePassword" type="password" required minlength="10" autocomplete="current-password"></label>
+          <p class="test-result bad" id="gateError" role="alert"></p>
+          <button class="btn btn-primary btn-full" id="gateSubmit" type="submit">Log in</button>
+        </form>
+        <noscript>
+        <p class="hint">JavaScript is required to sign in. Enable JavaScript and reload — without it the workspace stays locked for your protection.</p>
+        <style>body.auth-locked .topbar,body.auth-locked .builder-footer{display:flex!important}body.auth-locked .layout3{display:grid!important}.auth-gate{display:none!important}</style>
+      </noscript>
+      <button class="btn btn-ghost btn-full gate-guest" id="guestBtn" type="button" hidden>Continue without an account</button>
+        <p class="hint gate-note">Accounts are stored by the self-hosted full server (<code>start-full.bat</code>). This static demo has nowhere to store accounts — exploring as a guest keeps projects in this browser only.</p>
+      </div>
+    </div>
+  </section>
 
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l2.4 6.2L21 9.3l-5 4.4 1.6 6.5L12 16.7l-5.6 3.5L8 13.7 3 9.3l6.6-1.1L12 2z" fill="currentColor"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l2.4 6.2L21 9.3l-5 4.4 1.6 6.5L12 16.7l-5.6 3.5L8 13.7 3 9.3l6.6-1.1L12 2z" fill="currentColor"/></svg>
       </span>
       <h1 class="brand-name">SiteForge</h1>
+      <span class="vdiv" aria-hidden="true"></span>
       <span class="project-name" id="projectName">Untitled site</span>
     </div>
     <div class="top-actions">
       <span class="score-pill" id="scorePill" role="status" aria-label="Audit score">Audit —/100</span>
       <span class="auth-area" id="authArea">
         <button class="btn btn-ghost" id="loginBtn" type="button">Log in</button>
-        <button class="btn btn-primary btn-small" id="signupBtn" type="button">Sign up</button>
+        <button class="btn btn-ghost" id="signupBtn" type="button">Sign up</button>
       </span>
       <span class="auth-user" id="authUser" hidden>
         <span class="auth-email" id="authEmail"></span>
+        <button class="btn btn-ghost btn-small" id="sessionsBtn" type="button">Sessions</button>
         <button class="btn btn-ghost btn-small" id="logoutBtn" type="button">Log out</button>
       </span>
+      <span class="vdiv" aria-hidden="true"></span>
       <button class="btn btn-ghost open-settings" type="button">AI settings</button>
-      <button class="btn btn-primary" id="exportBtn" type="button">Export .zip</button>
+      <button class="btn btn-primary" id="exportBtn" type="button">Export .zip <span class="btn-arrow" aria-hidden="true">↗</span></button>
+      <a class="btn btn-ghost" href="landing.html">Landing page</a>
       <a class="btn btn-ghost" href="https://github.com/Harshit-3114/site-forge" target="_blank" rel="noopener">GitHub</a>
     </div>
   </header>
 
   <main class="layout3">
     <aside class="sidebar" aria-label="Projects">
-      <button class="btn btn-primary btn-full" id="newProjectBtn" type="button">+ New project</button>
+      <section class="side-section">
+        <button class="btn btn-ghost btn-full" id="newProjectBtn" type="button">+ New project</button>
+        <h2 class="side-h side-h-spaced">Projects</h2>
+        <div class="project-list" id="projectList"></div>
+      </section>
 
-      <h2 class="side-h">Projects</h2>
-      <div class="project-list" id="projectList"></div>
-
-      <div class="provider-card">
+      <section class="side-section">
+        <h2 class="side-h">AI provider</h2>
         <p class="provider-status" id="providerStatus">No AI key — template mode</p>
         <button class="btn btn-ghost btn-small open-settings" type="button">Add your AI key</button>
-        <p class="hint">Bring your own key (OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama…). It is stored only in this browser and sent only to the provider you choose.</p>
-      </div>
+        <p class="hint">Bring your own key (OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama…). Stored only in this browser, sent only to the provider you choose.</p>
+      </section>
 
-      <div class="provider-card github-card">
+      <section class="side-section">
+        <h2 class="side-h">GitHub</h2>
         <p class="provider-status" id="githubStatus">GitHub not connected</p>
         <button class="btn btn-ghost btn-small open-github" type="button">Connect GitHub</button>
-        <p class="hint">Version your site in a real repo: push, browse history, restore any commit, publish with Pages. Uses your own token — stored only in this browser.</p>
-      </div>
+        <p class="hint">Version your site in a real repo: push, browse history, restore any commit, publish with Pages.</p>
+      </section>
 
-      <div class="provider-card dna-card">
-        <p class="provider-status">Design DNA</p>
-        <p class="hint">Like a site? Paste its link — we extract its typography and colours into a palette you can build with.</p>
+      <section class="side-section">
+        <h2 class="side-h">Design DNA</h2>
+        <p class="hint hint-tight">Like a site? Paste its link — we extract its typography and colours into a palette you can build with.</p>
         <label class="field">
           <span>Website URL</span>
           <input id="dnaUrl" type="url" placeholder="https://example.com" spellcheck="false">
@@ -68,17 +124,17 @@
         </details>
         <button class="btn btn-ghost btn-small" id="dnaImportBtn" type="button">Import style</button>
         <p class="test-result" id="dnaStatus" role="status"></p>
-      </div>
+      </section>
 
-      <div class="provider-card import-card" id="importCard">
-        <p class="provider-status">Import existing project</p>
-        <p class="hint">Drop a brief (Markdown), a brochure (.docx/.pdf), existing HTML/CSS/JS, or a .zip of a whole site — we extract the business details and build a project from it.</p>
+      <section class="side-section import-card" id="importCard">
+        <h2 class="side-h">Import project</h2>
+        <p class="hint hint-tight">Drop a brief (Markdown), a brochure (.docx/.pdf), existing HTML/CSS/JS, or a .zip of a whole site — we extract the business details and build a project from it.</p>
         <input type="file" id="importInput" multiple hidden accept=".md,.markdown,.txt,.doc,.docx,.pdf,.html,.htm,.css,.js,.mjs,.json,.py,.sql,.yml,.yaml,.toml,.zip">
         <button class="btn btn-ghost btn-small" id="importBtn" type="button">Choose files…</button>
         <p class="test-result" id="importStatus" role="status"></p>
-      </div>
+      </section>
 
-      <details class="template-brief" id="templateBrief">
+      <details class="side-section template-brief" id="templateBrief">
         <summary>Template brief <span class="summary-note">no AI key needed</span></summary>
         <form id="brief-form">
           <label class="field">
@@ -168,12 +224,12 @@
 
     <section class="stage" aria-label="Generated site">
       <div class="stage-toolbar">
-        <div class="seg" role="group" aria-label="View">
-          <button type="button" data-view="preview" aria-pressed="true">Preview</button>
-          <button type="button" data-view="code" aria-pressed="false">Code</button>
-          <button type="button" data-view="audit" aria-pressed="false">Audit</button>
-          <button type="button" data-view="history" aria-pressed="false">History</button>
-          <button type="button" data-view="images" aria-pressed="false">Images</button>
+        <div class="stage-tabs" role="tablist" aria-label="View">
+          <button type="button" role="tab" aria-controls="pane-preview" data-view="preview" aria-pressed="true">Preview</button>
+          <button type="button" role="tab" aria-controls="pane-code" data-view="code" aria-pressed="false">Code</button>
+          <button type="button" role="tab" aria-controls="pane-audit" data-view="audit" aria-pressed="false">Audit</button>
+          <button type="button" role="tab" aria-controls="pane-history" data-view="history" aria-pressed="false">History</button>
+          <button type="button" role="tab" aria-controls="pane-images" data-view="images" aria-pressed="false">Images</button>
         </div>
         <div class="seg seg-devices" id="deviceSeg" role="group" aria-label="Preview device">
           <button type="button" data-device="desktop" aria-pressed="true">Desktop</button>
@@ -183,13 +239,14 @@
       </div>
 
       <div class="stage-body">
-        <div class="pane preview-pane" id="pane-preview">
+        <div class="pane preview-pane" id="pane-preview" role="tabpanel">
           <div class="device-frame device-desktop" id="deviceFrame">
             <iframe id="preview" title="Live preview of the generated website" sandbox="allow-scripts"></iframe>
           </div>
+          <p class="measure-readout" id="measureReadout" aria-hidden="true"></p>
         </div>
 
-        <div class="pane code-pane" id="pane-code" hidden>
+        <div class="pane code-pane" id="pane-code" role="tabpanel" hidden>
           <div class="file-tree">
             <div class="file-tree-head">
               <span>Files</span>
@@ -219,12 +276,12 @@
           </div>
         </div>
 
-        <div class="pane audit-pane" id="pane-audit" hidden>
+        <div class="pane audit-pane" id="pane-audit" role="tabpanel" hidden>
           <div id="auditSummary"></div>
           <div id="auditChecks"></div>
         </div>
 
-        <div class="pane history-pane" id="pane-history" hidden>
+        <div class="pane history-pane" id="pane-history" role="tabpanel" hidden>
           <div class="history-wrap">
             <section aria-labelledby="versionsTitle">
               <h3 id="versionsTitle">Local checkpoints</h3>
@@ -272,7 +329,7 @@
           </div>
         </div>
 
-        <div class="pane images-pane" id="pane-images" hidden>
+        <div class="pane images-pane" id="pane-images" role="tabpanel" hidden>
           <div class="images-wrap">
             <div class="images-controls">
               <div class="seg" role="group" aria-label="Image source">
@@ -294,7 +351,7 @@
             <div class="img-panel" data-panel="ai">
               <p class="hint">Uses your own AI key (AI settings). OpenAI, Gemini and OpenRouter image models are supported. The image is generated, downscaled, and embedded as a self-hosted file — no hotlinking, CSP stays strict.</p>
               <div class="inline-form">
-                <input id="imgPrompt" type="text" placeholder="A sunlit bakery counter with sourdough loaves, editorial photography">
+                <input id="imgPrompt" type="text" aria-label="Image prompt" placeholder="A sunlit bakery counter with sourdough loaves, editorial photography">
                 <input id="imgModel" type="text" placeholder="Image model (provider default)" aria-label="Image model">
                 <button class="btn btn-primary btn-small" id="imgGenBtn" type="button">Generate image</button>
               </div>
@@ -303,7 +360,7 @@
             <div class="img-panel" data-panel="stock" hidden>
               <p class="hint">Free Creative-Commons photos from Openverse — no key needed. Picks are downloaded and embedded locally; creator and licence are shown on each result.</p>
               <div class="inline-form">
-                <input id="stockQuery" type="text" placeholder="Search photos — coffee, mountains, office…">
+                <input id="stockQuery" type="text" aria-label="Search stock photos" placeholder="Search photos — coffee, mountains, office…">
                 <button class="btn btn-primary btn-small" id="stockSearchBtn" type="button">Search stock</button>
               </div>
               <div class="stock-grid" id="stockResults"></div>
@@ -311,7 +368,7 @@
 
             <div class="img-panel" data-panel="upload" hidden>
               <p class="hint">Your own photos (PNG/JPEG/WebP), downscaled and embedded. Multiple files fill Gallery 1, 2, 3 in order after the chosen slot.</p>
-              <input type="file" id="imgUpload" accept="image/*" multiple>
+              <input type="file" id="imgUpload" accept="image/*" multiple aria-label="Upload images">
             </div>
 
             <p class="test-result" id="imgStatus" role="status"></p>
@@ -322,13 +379,33 @@
   </main>
 
   <footer class="builder-footer">
-    <p>SiteForge — chat-to-website with house rules baked in: tokens-first design, anti-slop discipline, security headers the builder controls itself, and an audit on every result. Your API key (if you add one) never leaves this browser except to your chosen provider.</p>
+    <p id="statusBar">Static demo · projects stay in this browser</p>
+    <p>SiteForge 2.2.0</p>
   </footer>
+
+  <dialog class="settings-dialog" id="sessionsDialog" aria-labelledby="sessionsTitle">
+    <h2 id="sessionsTitle">Your sessions</h2>
+    <p class="dialog-note">Devices currently signed in to your account. Revoke any session you do not recognise — it takes effect immediately.</p>
+    <div class="version-list" id="sessionsList"></div>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" id="revokeOthersBtn" type="button">Revoke all others</button>
+      <span class="spacer"></span>
+      <button class="btn btn-ghost" id="closeSessionsBtn" type="button">Close</button>
+    </div>
+    <form id="changePasswordForm" class="settings-section">
+      <h3>Change password</h3>
+      <label class="field"><span>Current password</span><input id="cpCurrent" type="password" autocomplete="current-password" required></label>
+      <label class="field"><span>New password (10+ characters)</span><input id="cpNew" type="password" autocomplete="new-password" required minlength="10"></label>
+      <p class="test-result" id="cpStatus" role="status"></p>
+      <button class="btn btn-primary btn-small" type="submit">Change password</button>
+      <p class="hint">Other sessions are revoked when your password changes.</p>
+    </form>
+  </dialog>
 
   <dialog class="settings-dialog auth-dialog" id="authDialog" aria-labelledby="authTitle" aria-describedby="authNote">
     <h2 id="authTitle">Account</h2>
     <p class="dialog-note" id="authNote">Sign in to sync your projects to your SiteForge server across browsers and devices. Passwords are hashed with scrypt; sessions are httpOnly cookies.</p>
-    <div class="seg" role="group" aria-label="Account mode" style="margin-bottom:1rem">
+    <div class="seg box-mb" role="group" aria-label="Account mode">
       <button type="button" id="authTabLogin" aria-pressed="true">Log in</button>
       <button type="button" id="authTabSignup" aria-pressed="false">Create account</button>
     </div>
@@ -414,6 +491,11 @@
         <button class="btn btn-ghost btn-small" id="addMcpBtn" type="button">Add</button>
       </div>
       <ul class="skills-list" id="mcpList"></ul>
+    </div>
+    <div class="settings-section">
+      <h3>Agent team</h3>
+      <p class="hint">Custom agents that shape every AI generation. The Auditor (deterministic checks + repair loop) can be switched off; the rest compose the prompt your provider receives.</p>
+      <div class="checks" id="agentToggles"></div>
     </div>
     <details class="instructions-details">
       <summary>Instructions &amp; skills sent to your provider</summary>

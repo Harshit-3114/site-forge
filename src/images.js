@@ -117,19 +117,32 @@ export async function searchStock(query, { fetchImpl = fetch, pageSize = 12 } = 
   }
   if (!res.ok) throw new Error(`Stock search failed (HTTP ${res.status}).`);
   const json = await res.json();
-  return (json.results ?? [])
+  // Relevance scoring: title/creator keyword overlap with the query
+  // dominates; resolution and permissive licences break ties.
+  const qWords = q.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+  const scored = (json.results ?? [])
     .filter((r) => r.url)
-    .map((r) => ({
-      id: r.id ?? '',
-      title: r.title || 'Untitled photo',
-      creator: r.creator || 'Unknown',
-      license: (r.license || '').toUpperCase(),
-      licenseUrl: r.licenseUrl || r.foreign_landing_url || '',
-      thumb: r.thumbnail || r.url,
-      url: r.url,
-      width: r.width ?? null,
-      height: r.height ?? null,
-    }));
+    .map((r) => {
+      const item = {
+        id: r.id ?? '',
+        title: r.title || 'Untitled photo',
+        creator: r.creator || 'Unknown',
+        license: (r.license || '').toUpperCase(),
+        licenseUrl: r.licenseUrl || r.foreign_landing_url || '',
+        thumb: r.thumbnail || r.url,
+        url: r.url,
+        width: r.width ?? null,
+        height: r.height ?? null,
+      };
+      const haystack = `${item.title} ${item.creator}`.toLowerCase();
+      item.score = qWords.reduce((s, w) => s + (haystack.includes(w) ? 3 : 0), 0)
+        + (item.width >= 1200 ? 1 : 0)
+        + (['BY', 'BY-SA', 'CC0', 'BY-NC'].includes(item.license) ? 1 : 0)
+        + (item.thumb ? 1 : 0);
+      return item;
+    })
+    .sort((a, b) => b.score - a.score);
+  return scored;
 }
 
 /** Fit dimensions inside a max box, preserving aspect ratio. */

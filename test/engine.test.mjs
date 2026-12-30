@@ -201,8 +201,8 @@ test('builder shell keeps inactive panes hidden', () => {
   const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important/);
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('id="pane-code" hidden'));
-  assert.ok(html.includes('id="pane-audit" hidden'));
+  assert.match(html, /id="pane-code"[^>]*hidden/);
+  assert.match(html, /id="pane-audit"[^>]*hidden/);
   assert.ok(!html.includes('id="pane-preview" hidden'));
 });
 

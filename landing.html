@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SiteForge — chat-to-website builder, secure by construction</title>
+  <meta name="description" content="Describe a website in chat and get a designed, secured, audited site — with accounts, a database and CI/CD judged for you. Bring your own AI key.">
+  <meta name="theme-color" content="#09090b">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e8b33c'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='34' font-weight='700' text-anchor='middle' fill='%23221600'%3ES%3C/text%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #09090b; --panel: #101013; --raised: #17171a; --raised-2: #202025;
+      --ink: #f2f2f0; --ink-hover: #d8d8d4; --muted: #a3a19c; --faint: #8f8c86;
+      --accent: #e8b33c; --accent-ink: #221600;
+      --line: rgba(242,242,240,.09); --line-strong: rgba(242,242,240,.2);
+      --good: #63b98a; --warn: #d9b45b; --bad: #e5736b;
+      --r-xs: 4px; --r-sm: 6px; --r: 8px; --r-lg: 12px; --r-xl: 16px;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: "Avenir Next", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 15px; line-height: 1.65; letter-spacing: -0.005em;
+    }
+    ::selection { background: var(--raised-2); color: var(--ink); }
+    body::after {
+      content: ""; position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: .035;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-xs); }
+    .wrap { width: min(1120px, 100% - 3rem); margin-inline: auto; }
+    .skip-link { position: absolute; left: 1rem; top: -4rem; background: var(--ink); color: var(--bg); padding: .55rem .9rem; border-radius: 6px; font-weight: 600; font-size: 13px; transition: top .2s; }
+    .skip-link:focus { top: 1rem; }
+
+    .site-header {
+      position: sticky; top: 14px; z-index: 10; margin: 14px auto 0;
+      width: min(1120px, calc(100% - 2rem));
+      background: rgba(9,9,11,.72); backdrop-filter: blur(16px) saturate(1.4);
+      border: 1px solid var(--line); border-radius: 999px;
+    }
+    .header-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem .55rem .5rem 1.1rem; }
+    .brand { display: inline-flex; align-items: center; gap: .6rem; color: var(--ink); text-decoration: none; font-weight: 650; font-size: 1.05rem; letter-spacing: -0.02em; }
+    .brand-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-sm); background: var(--accent); color: var(--accent-ink); font-weight: 800; }
+    .header-nav { display: flex; gap: 1.4rem; align-items: center; }
+    .header-nav a { color: var(--muted); text-decoration: none; font-weight: 550; font-size: 14px; }
+    .header-nav a:hover { color: var(--ink); }
+    .header-nav .btn-primary { color: var(--bg); }
+    .btn { display: inline-flex; align-items: center; gap: .55rem; padding: .6rem 1.15rem; border-radius: var(--r-sm); font-weight: 550; font-size: 14px; text-decoration: none; border: 1px solid var(--line-strong); transition: background .35s cubic-bezier(0.32,0.72,0,1), transform .35s cubic-bezier(0.32,0.72,0,1); }
+    .btn:active { transform: scale(0.98); }
+    .btn-arrow { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: rgba(9,9,11,.08); font-size: 12px; line-height: 1; transition: transform .35s cubic-bezier(0.32,0.72,0,1); }
+    .btn-ghost .btn-arrow { background: var(--raised); }
+    .btn:hover .btn-arrow { transform: translate(1px,-1px) scale(1.08); }
+    body::after {
+      content: ""; position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: .035;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+    }
+    .btn-primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .btn-primary:hover { background: var(--ink-hover); }
+    .header-nav a.btn-primary:hover { color: var(--bg); }
+    .btn-ghost { color: var(--ink); background: transparent; }
+    .btn-ghost:hover { background: var(--raised); }
+    .btn-small { padding: .45rem .95rem; font-size: 13px; }
+
+    .hero { padding-block: clamp(4.5rem, 9vw, 7rem); }
+    .hero-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(2.5rem, 6vw, 5rem); align-items: center; }
+    .eyebrow { display: inline-block; text-transform: uppercase; letter-spacing: .12em; font-size: 11.5px; font-weight: 650; color: var(--accent); border: 1px solid var(--line); border-radius: 6px; padding: .3rem .7rem; margin: 0 0 1.4rem; }
+    h1 { font-size: clamp(2.4rem, 5vw, 3.7rem); line-height: 1.06; margin: 0 0 1.2rem; letter-spacing: -0.035em; font-weight: 650; }
+    h1 .accent { color: var(--accent); }
+    .hero-sub { color: var(--muted); font-size: 1.08rem; max-width: 34rem; margin: 0; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 2rem; }
+    .hero-points { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin-top: 1.6rem; color: var(--muted); font-size: 13.5px; }
+    .hero-points strong { color: var(--good); font-weight: 600; }
+    .mock { background: rgba(242,242,240,.04); border: 1px solid var(--line); border-radius: 20px; padding: 6px; }
+    .mock-inner { background: var(--panel); border-radius: 14px; padding: 1.1rem; display: grid; gap: .75rem; box-shadow: inset 0 1px 0 rgba(242,242,240,.06); }
+    .mock-bar { display: flex; gap: .4rem; }
+    .mock-bar i { width: .65rem; height: .65rem; border-radius: 50%; background: var(--raised-2); display: block; }
+    .mock-bar i:first-child { background: var(--raised-2); }
+    .chat-msg { padding: .6rem .85rem; border-radius: var(--r); font-size: 13.5px; line-height: 1.55; margin: 0; }
+    .chat-user { background: var(--raised-2); color: var(--ink); justify-self: end; border-bottom-right-radius: var(--r-xs); max-width: 85%; }
+    .chat-ai { color: var(--ink); padding-inline: .2rem; }
+    .chat-ai .audit-chip { color: var(--good); font-weight: 650; }
+    .mock-input { border: 1px solid var(--line); border-radius: var(--r); padding: .6rem .8rem; color: var(--faint); font-size: 13px; background: var(--bg); margin: 0; }
+
+    .section { padding-block: clamp(4.5rem, 9vw, 7rem); border-top: 1px solid var(--line); }
+    .section-head { max-width: 42rem; margin-bottom: 2.2rem; }
+    h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0 0 .7rem; line-height: 1.15; letter-spacing: -0.025em; font-weight: 650; }
+    .section-head p { color: var(--muted); margin: 0; }
+    .feature-list { border-top: 1px solid var(--line); }
+    .feature-row {
+      display: grid; grid-template-columns: 3.5rem 1fr 1.6fr; gap: 1.2rem; align-items: baseline;
+      padding: 1.15rem .2rem; border-bottom: 1px solid var(--line);
+    }
+    .feature-row .num { color: var(--faint); font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; font-weight: 700; }
+    .feature-row h3 { margin: 0; font-size: 1rem; font-weight: 650; letter-spacing: -0.01em; }
+    .feature-row p { margin: 0; color: var(--muted); font-size: 14px; }
+    .bento-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem; }
+    .bento-card { padding: 6px; background: rgba(242,242,240,.04); border: 1px solid var(--line); border-radius: var(--r-xl); }
+    .bento-inner { background: var(--panel); border-radius: var(--r-lg); padding: 1.4rem; height: 100%; box-shadow: inset 0 1px 0 rgba(242,242,240,.06); }
+    .bento-card:nth-child(1) { grid-column: span 4; }
+    .bento-card:nth-child(2) { grid-column: span 2; }
+    .bento-card:nth-child(3), .bento-card:nth-child(4), .bento-card:nth-child(5) { grid-column: span 2; }
+    .bento-card:nth-child(6) { grid-column: span 6; }
+    .bento-inner .num { color: var(--accent); font-family: ui-monospace, Consolas, monospace; font-size: 12px; font-weight: 700; margin: 0 0 .6rem; }
+    .bento-inner h3 { margin: 0 0 .5rem; font-size: 1.05rem; font-weight: 650; letter-spacing: -0.01em; }
+    .bento-inner p { margin: 0; color: var(--muted); font-size: 14px; }
+    @media (max-width: 900px) { .bento-card { grid-column: span 6 !important; } }
+    .diagram { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 1.2rem; overflow-x: auto; background: var(--panel); margin-top: 1.4rem; }
+    .diagram svg { width: 100%; min-width: 640px; height: auto; display: block; }
+    .secure-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.5rem; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+    .secure-list li { padding: .95rem .2rem; border-bottom: 1px solid var(--line); font-size: 14.5px; color: var(--muted); }
+    .secure-list strong { color: var(--ink); }
+    .cta-band { text-align: center; display: grid; justify-items: center; gap: 1.1rem; }
+    .cta-band p { color: var(--muted); margin: 0; }
+    .site-footer { border-top: 1px solid var(--line); padding-block: 1.8rem; color: var(--faint); font-size: 13px; }
+    .footer-row { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; justify-content: space-between; }
+    .footer-row nav { display: flex; gap: 1.2rem; }
+    .footer-row a { color: var(--muted); text-decoration: none; }
+    .footer-row a:hover { color: var(--ink); }
+    .rise { opacity: 0; transform: translateY(26px); filter: blur(6px); transition: opacity .9s cubic-bezier(0.32,0.72,0,1), transform .9s cubic-bezier(0.32,0.72,0,1), filter .9s cubic-bezier(0.32,0.72,0,1); }
+    .rise.in { opacity: 1; transform: none; filter: blur(0); }
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .feature-row { grid-template-columns: 2.5rem 1fr; }
+      .feature-row p { grid-column: 2; }
+      .secure-list { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 620px) {
+      .header-nav a:not(.btn) { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; }
+      .rise { opacity: 1; transform: none; filter: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="landing.html"><span class="brand-mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 2l2.4 6.2L21 9.3l-5 4.4 1.6 6.5L12 16.7l-5.6 3.5L8 13.7 3 9.3l6.6-1.1L12 2z" fill="#221600"/></svg></span>SiteForge</a>
+      <nav class="header-nav" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#security">Security</a>
+        <a class="btn btn-primary btn-small" href="index.html">Open the builder</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <h1 class="rise" style="transition-delay:.08s">Describe it in chat.<br>Get a site that is <span class="accent">designed, secured and audited</span>.</h1>
+          <p class="hero-sub rise" style="transition-delay:.16s">SiteForge turns a sentence into a complete website — design tokens, real copy, accounts and a database when you need them, CI/CD and hosting judged by budget — graded before you ship. Bring your own AI key; it never leaves your browser except to your provider.</p>
+          <div class="hero-actions rise" style="transition-delay:.24s">
+            <a class="btn btn-primary" href="index.html">Start building <span class="btn-arrow" aria-hidden="true">↗</span></a>
+            <a class="btn btn-ghost" href="https://github.com/Harshit-3114/site-forge" target="_blank" rel="noopener">View source</a>
+          </div>
+          <p class="hero-points rise" style="transition-delay:.32s">
+            <span><strong>✓</strong> 100/100 audit by construction</span>
+            <span><strong>✓</strong> Argon2id accounts &amp; httpOnly sessions</span>
+            <span><strong>✓</strong> GitHub versioning built in</span>
+          </p>
+        </div>
+        <div class="mock rise" style="transition-delay:.2s">
+          <div class="mock-inner">
+            <div class="mock-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+            <p class="chat-msg chat-user">A warm website for my bakery in Jaipur, with cake orders and a gallery.</p>
+            <p class="chat-msg chat-ai">Built it — editorial palette, services, gallery and an orders backend on SQLite. <span class="audit-chip">Audit 100/100</span> · Security review clean.</p>
+            <p class="mock-input">Ask for a change…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head rise">
+          <h2>Everything a production build needs, in one place</h2>
+          <p>Not another template toy: the discipline of a real client workflow — design system first, security by construction, audit before done — codified into the tool.</p>
+        </div>
+        <div class="bento-grid">
+          <article class="bento-card rise">
+            <div class="bento-inner">
+              <p class="num">01</p>
+              <h3>Chat builder with your own AI</h3>
+              <p>Describe the site or ask for changes. OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama or any compatible endpoint — your key, your bill, your choice. A Planner, Designer, Developer and Security-reviewer agent team work under house rules.</p>
+            </div>
+          </article>
+          <article class="bento-card rise" style="transition-delay:.07s">
+            <div class="bento-inner">
+              <p class="num">02</p>
+              <h3>Database &amp; backend judgement</h3>
+              <p>Accounts, bookings, orders or blog posts? SiteForge judges the stack — SQLite, PostgreSQL or MongoDB; Express or FastAPI — with reasons and confidence, then generates the server with hashing, sessions and parameterized queries.</p>
+            </div>
+          </article>
+          <article class="bento-card rise" style="transition-delay:.14s">
+            <div class="bento-inner">
+              <p class="num">03</p>
+              <h3>Security you can inspect</h3>
+              <p>Strict CSP and headers the builder controls itself (a model cannot weaken them), CSRF double-submit tokens, rate limiting with Redis support, login lockout, session controls and an audit log. Threat model in <code>docs/SECURITY.md</code>.</p>
+            </div>
+          </article>
+          <article class="bento-card rise" style="transition-delay:.21s">
+            <div class="bento-inner">
+              <p class="num">04</p>
+              <h3>Design DNA &amp; import</h3>
+              <p>Like a site's typography and colours? Import them as a palette. Bring an existing project — ZIP, Markdown brief, Word/PDF brochure — and its details become your brief.</p>
+            </div>
+          </article>
+          <article class="bento-card rise" style="transition-delay:.28s">
+            <div class="bento-inner">
+              <p class="num">05</p>
+              <h3>Images three ways</h3>
+              <p>Generate with your AI key, search free stock photos (Openverse), or upload your own — always embedded self-hosted with alt text and dimensions, never hotlinked.</p>
+            </div>
+          </article>
+          <article class="bento-card rise" style="transition-delay:.35s">
+            <div class="bento-inner">
+              <p class="num">06</p>
+              <h3>GitHub, CI/CD &amp; hosting</h3>
+              <p>Push to a real repo, restore any commit, generate a deploy workflow, and follow a budget-based hosting plan (Cloudflare Pages, Fly.io, Neon…) to a live URL.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="wrap">
+        <div class="section-head rise">
+          <h2>How it works</h2>
+          <p>Three steps, with checks at every joint — the same loop a careful engineer runs, automated.</p>
+        </div>
+        <div class="feature-list">
+          <article class="feature-row">
+            <span class="num">1</span>
+            <h3>Describe or import</h3>
+            <p>Chat a brief, answer with a template, import a brochure, or steal a palette from a site you admire. The stack advisor judges backend and database needs as you go.</p>
+          </article>
+          <article class="feature-row">
+            <span class="num">2</span>
+            <h3>Agents build, auditors grade</h3>
+            <p>The agent team writes tokens-first code under anti-slop, accessibility and security rules. A deterministic auditor scores it; failures go back for one repair pass. Nothing ships ungraded.</p>
+          </article>
+          <article class="feature-row">
+            <span class="num">3</span>
+            <h3>Version, host, launch</h3>
+            <p>Checkpoints locally, real commits on GitHub, ZIP export, CI/CD workflow and a hosting plan matched to your budget — from free tiers to a small VPS.</p>
+          </article>
+        </div>
+        <div class="diagram rise" tabindex="0" role="region" aria-label="SiteForge architecture diagram">
+          <svg viewBox="0 0 920 250" role="img" aria-label="SiteForge architecture: user chats with the builder, agents and auditor generate and grade the site, output versions to GitHub and deploys to hosting">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0 0L10 5L0 10z" fill="#a3a19c"></path>
+              </marker>
+            </defs>
+            <g font-family="Inter, -apple-system, sans-serif" font-size="15" fill="#f2f2f0" text-anchor="middle">
+              <rect x="20" y="95" width="140" height="64" rx="8" fill="#17171a" stroke="rgba(242,242,240,.2)"></rect>
+              <text x="90" y="132">You</text>
+              <rect x="200" y="95" width="180" height="64" rx="8" fill="#101013" stroke="rgba(242,242,240,.14)"></rect>
+              <text x="290" y="124">Builder + Agents</text>
+              <text x="290" y="146" font-size="12" fill="#a3a19c">Planner · Designer · Developer</text>
+              <rect x="420" y="95" width="180" height="64" rx="8" fill="#101013" stroke="rgba(242,242,240,.14)"></rect>
+              <text x="510" y="124">Auditor + Validator</text>
+              <text x="510" y="146" font-size="12" fill="#a3a19c">audit · syntax · security</text>
+              <rect x="640" y="95" width="260" height="64" rx="8" fill="#17171a" stroke="rgba(242,242,240,.2)"></rect>
+              <text x="770" y="124">Generated site + backend</text>
+              <text x="770" y="146" font-size="12" fill="#a3a19c">tokens · auth · database · CI/CD</text>
+              <rect x="200" y="20" width="180" height="44" rx="8" fill="none" stroke="#4a4844" stroke-dasharray="5 4"></rect>
+              <text x="290" y="48" font-size="13" fill="#a3a19c">Your AI provider (BYOK)</text>
+              <rect x="640" y="190" width="260" height="44" rx="8" fill="none" stroke="#4a4844" stroke-dasharray="5 4"></rect>
+              <text x="770" y="217" font-size="13" fill="#a3a19c">GitHub · Pages · Fly.io · Neon</text>
+            </g>
+            <g stroke="#a3a19c" stroke-width="1.5" fill="none">
+              <line x1="160" y1="127" x2="196" y2="127" marker-end="url(#arr)"></line>
+              <line x1="380" y1="127" x2="416" y2="127" marker-end="url(#arr)"></line>
+              <line x1="600" y1="127" x2="636" y2="127" marker-end="url(#arr)"></line>
+              <line x1="290" y1="64" x2="290" y2="91" marker-end="url(#arr)"></line>
+              <line x1="770" y1="159" x2="770" y2="186" marker-end="url(#arr)"></line>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="security">
+      <div class="wrap">
+        <div class="section-head rise">
+          <h2>Security is a feature, not a patch</h2>
+          <p>Controls are enforced by the builder itself — a language model (yours or anyone's) never gets custody of them:</p>
+        </div>
+        <ul class="secure-list rise">
+          <li><strong>Passwords:</strong> Argon2id hashing, never plaintext, dummy-hash verify against enumeration.</li>
+          <li><strong>Sessions:</strong> httpOnly cookies, hashed at rest, idle + absolute expiry, per-device revoke.</li>
+          <li><strong>CSRF:</strong> double-submit tokens on every mutating call, plus Origin allowlist checks.</li>
+          <li><strong>Rate limiting:</strong> Redis-backed (Upstash REST) with in-memory fallback; login lockout after repeated failures.</li>
+          <li><strong>Headers:</strong> strict CSP, HSTS, nosniff, frame protection on every response, static and API alike.</li>
+          <li><strong>Secrets:</strong> env-only, server-side; <code>.env</code> gitignored and never generated with real values.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap cta-band rise">
+        <h2>Build something real today</h2>
+        <p>No account needed to explore the demo. Add your own AI key when you want chat generation.</p>
+        <a class="btn btn-primary" href="index.html">Open the builder</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <p>© 2026 Harshit Shyamsukha · SiteForge is MIT-licensed open source.</p>
+      <nav aria-label="Footer">
+        <a href="index.html">Builder</a>
+        <a href="https://github.com/Harshit-3114/site-forge" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/Harshit-3114/site-forge/blob/main/docs/SECURITY.md" target="_blank" rel="noopener">Security</a>
+      </nav>
+    </div>
+  </footer>
+  <script>
+    (function () {
+      var els = document.querySelectorAll('.rise');
+      if (!('IntersectionObserver' in window)) {
+        els.forEach(function (el) { el.classList.add('in'); });
+        return;
+      }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) { entry.target.classList.add('in'); io.unobserve(entry.target); }
+        });
+      }, { threshold: 0.12 });
+      els.forEach(function (el) { io.observe(el); });
+    })();
+  </script>
+</body>
+</html>

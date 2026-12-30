@@ -5,7 +5,7 @@
 
 **Chat-to-website builder, secure by construction.** Describe the site in a chat window — with your own AI key — and get a complete, deployable static website: designed from a token system, hardened with real security headers, graded by a built-in audit, versioned on GitHub, and exported in one ZIP.
 
-Live builder: <https://harshit-3114.github.io/site-forge/>
+Live builder: <https://harshit-3114.github.io/site-forge/> · Public page: [`landing.html`](landing.html) · Docs: [Architecture](docs/ARCHITECTURE.md) · [Security model](docs/SECURITY.md) · [User flows & personas](docs/USER-FLOWS.md) · [Changelog](CHANGELOG.md)
 
 The workflow of a production client build, codified as a tool:
 
@@ -23,7 +23,7 @@ Local-first and dependency-free. Your briefs, projects, chats and keys live in `
 
 ```bash
 npm run dev     # http://localhost:4173
-npm test        # 95 tests: generator, audit, AI adapters, GitHub client, backends, importer, hosting, skills, MCP, images, accounts server
+npm test        # 116 tests: generator, audit, AI adapters, GitHub client, backends, importer, hosting, skills, MCP, images, accounts + hardening
 ```
 
 Windows: double-click **`start.bat`** — it checks for Node, opens the builder in your browser, and starts the dev server.
@@ -80,7 +80,7 @@ start-full.bat          # Windows: serves the builder + accounts on http://local
 npm run start:full      # same, any platform (zero dependencies — Node stdlib only)
 ```
 
-The full server (`server/app-server.mjs`) serves the builder and an auth API from one process: **scrypt-hashed passwords** (per-user salt, timing-safe verify), opaque session tokens in **httpOnly cookies** (hashed at rest, 7-day expiry), rate-limited auth endpoints, generic login errors, and per-user project storage (`data/store.json` — back it up; it's gitignored). Sign up in the top bar and your projects sync to the server automatically on every save; log in on another browser and they come back. On the static GitHub Pages demo there is no server, so the dialog honestly explains self-hosting instead of pretending accounts work there.
+The full server (`server/app-server.mjs`) serves the builder and an auth API from one process: **scrypt-hashed passwords** (per-user salt, timing-safe verify), opaque session tokens in **httpOnly cookies** (hashed at rest, 7-day expiry), rate-limited auth endpoints, generic login errors, and per-user project storage (`data/store.json` — back it up; it's gitignored). The app **opens on the sign-in/sign-up gate** — the workspace (and any synced project data) stays hidden until you are signed in, and returning sessions skip the gate automatically. Once in, projects sync to the server on every save; log in on another browser and they come back. Logging out returns you to the gate. On the static GitHub Pages demo there is no server to authenticate against, so the gate offers an explicit guest pass into the local-only builder and explains self-hosting instead of pretending accounts work there.
 
 Generated websites get the same treatment when the stack judgement (or the "Site data needs" choice) includes accounts: login/sign-up forms wired to a generated backend with Argon2id hashing and httpOnly-cookie sessions — ready for the user to deploy with the hosting plan above.
 
@@ -140,6 +140,11 @@ src/zip.js            Dependency-free stored-ZIP writer (CRC32)
 start.bat             Windows launcher (checks Node, opens the builder)
 start-full.bat        Windows launcher for the accounts server
 server/app-server.mjs Zero-dependency full server: static app + scrypt auth + project sync
+server/cookies.mjs    Cookie framework (session + CSRF double-submit)
+server/rateLimit.mjs  Rate limiter: Redis (Upstash REST) with in-memory fallback
+src/agents.js         Custom agent team (Planner/Designer/Developer/Security/Auditor)
+landing.html          Public marketing page
+docs/                 Architecture, security model, user flows & personas
 src/app.js            UI wiring: projects, chat, repair loop, editor, GitHub, export
 server.mjs            Zero-dependency local dev server
 test/                 44 tests over all of the above (mocked providers/APIs, no network)

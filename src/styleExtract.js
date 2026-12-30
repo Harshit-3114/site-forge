@@ -159,6 +159,22 @@ export function extractFonts(html = '', css = '') {
   return { display, body, families: [...new Set(googleFamilies)] };
 }
 
+/** WCAG contrast ratio between two hex colours (1–21). */
+export function contrastRatio(hexA, hexB) {
+  const lum = (hex) => {
+    const norm = normalizeHex(hex) ?? hex;
+    const channels = [1, 3, 5].map((i) => {
+      const c = parseInt(norm.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  };
+  const l1 = lum(hexA);
+  const l2 = lum(hexB);
+  const [hi, lo] = l1 > l2 ? [l1, l2] : [l2, l1];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 /** Build a full SiteForge palette object from extracted design DNA. */
 export function buildImportedPalette({ url = '', html = '', css = '' } = {}) {
   const host = hostFromUrl(url);
@@ -166,6 +182,15 @@ export function buildImportedPalette({ url = '', html = '', css = '' } = {}) {
   const colors = pickPaletteColors(ranked);
   if (!colors) throw new Error('No colours found in that source yet — paste the page HTML or its CSS and try again.');
   const fonts = extractFonts(html, css);
+  const warnings = [];
+  const accentContrast = contrastRatio(colors.accent, colors.bg);
+  if (accentContrast < 3) {
+    warnings.push(`Accent contrast on the background is low (${accentContrast.toFixed(1)}:1) — buttons and links may be hard to see.`);
+  }
+  const inkContrast = contrastRatio(colors.ink, colors.bg);
+  if (inkContrast < 4.5) {
+    warnings.push(`Body text contrast is low (${inkContrast.toFixed(1)}:1; WCAG AA needs 4.5:1).`);
+  }
   const { l } = hexToHsl(colors.accent);
   const mode = hexToHsl(colors.bg).l < 0.35 ? 'dark' : 'light';
   return {
@@ -180,6 +205,7 @@ export function buildImportedPalette({ url = '', html = '', css = '' } = {}) {
     },
     fonts,
     host,
+    warnings,
     topColors: ranked.slice(0, 5),
   };
 }

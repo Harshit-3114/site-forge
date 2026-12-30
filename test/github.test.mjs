@@ -148,7 +148,7 @@ test('pagesUrl handles project and user sites', () => {
 
 test('builder shell ships the history pane, GitHub dialog and editor', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('id="pane-history" hidden'));
+  assert.match(html, /id="pane-history"[^>]*hidden/);
   assert.ok(html.includes('id="githubDialog"'));
   assert.ok(html.includes('id="ghToken"'));
   assert.ok(html.includes('id="codeEditor"'));

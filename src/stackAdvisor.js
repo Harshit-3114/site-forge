@@ -30,6 +30,8 @@ export function adviseStack({ text = '', dataNeeds = 'auto', industry = 'local' 
       auth: false,
       resource: null,
       commerce: false,
+      confidence: 100,
+      scores: null,
       reasons: ['Static-only was chosen — pages, forms and files, no server-side state.'],
     };
   }
@@ -40,6 +42,8 @@ export function adviseStack({ text = '', dataNeeds = 'auto', industry = 'local' 
   let ordersLike = false;
   let content = false;
   let resource = 'messages';
+  let confidence = 100;
+  let scores = null;
 
   if (dataNeeds === 'accounts') {
     needs = true;
@@ -67,6 +71,21 @@ export function adviseStack({ text = '', dataNeeds = 'auto', industry = 'local' 
     const commerceHit = has(t, ['shop', 'store', 'checkout', 'cart', 'payment', 'sell ', 'selling', 'ecommerce', 'e-commerce', 'book a', 'booking', 'appointment', 'reserve', 'reservation']);
     const ordersHit = has(t, ['shop', 'store', 'checkout', 'cart', 'sell', 'ecommerce', 'e-commerce', 'payment']);
     const contentHit = has(t, ['blog', 'articles', 'cms', 'magazine', 'publish posts', 'newsletter archive']);
+
+    // Weighted signal scoring (the "intelligence" behind auto mode):
+    // each category accumulates weighted keyword evidence, and the
+    // confidence is the winner's share against a static baseline.
+    const SIGNAL_WEIGHTS = {
+      accounts: [['login', 3], ['log in', 3], ['sign up', 3], ['signup', 3], ['user account', 3], ['member', 2], ['dashboard', 2], ['portal', 2]],
+      commerce: [['shop', 3], ['store', 2], ['checkout', 3], ['cart', 2], ['payment', 3], ['sell', 2], ['booking', 2], ['book a', 2], ['appointment', 2], ['reserve', 2]],
+      content: [['blog', 3], ['articles', 2], ['cms', 3], ['publish posts', 3], ['newsletter', 1]],
+    };
+    scores = { accounts: 0, commerce: 0, content: 0 };
+    for (const [cat, words] of Object.entries(SIGNAL_WEIGHTS)) {
+      for (const [word, weight] of words) {
+        if (t.includes(word)) scores[cat] += weight;
+      }
+    }
     if (authHit) {
       needs = true;
       auth = true;
@@ -87,6 +106,12 @@ export function adviseStack({ text = '', dataNeeds = 'auto', industry = 'local' 
       resource = 'posts';
       reasons.push('Publishing signals (blog/articles) — posts belong in a database, edited without redeploys.');
     }
+    const topScore = Math.max(scores.accounts, scores.commerce, scores.content);
+    const topCat = Object.entries(scores).find(([, v]) => v === topScore)?.[0];
+    confidence = needs
+      ? Math.round((topScore / (topScore + 1)) * 100)
+      : Math.round((1 / (1 + topScore)) * 100);
+    if (needs) reasons.push(`Stack confidence ${confidence}% (${topCat} signals: accounts ${scores.accounts}, commerce ${scores.commerce}, content ${scores.content}).`);
   }
 
   if (!needs) {
@@ -97,6 +122,8 @@ export function adviseStack({ text = '', dataNeeds = 'auto', industry = 'local' 
       auth: false,
       resource: null,
       commerce: false,
+      confidence,
+      scores,
       reasons: [...reasons, 'No accounts, orders or publishing detected — a fast static site is the right tool.'],
     };
   }
@@ -131,6 +158,8 @@ export function adviseStack({ text = '', dataNeeds = 'auto', industry = 'local' 
     auth,
     resource,
     commerce,
+    confidence,
+    scores,
     reasons,
   };
 }

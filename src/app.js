@@ -23,6 +23,7 @@ import { importEntries } from './importer.js';
 import { validateFile, validateProject } from './validate.js';
 import { adviseHosting, deployWorkflow, hostingPlanMd } from './hosting.js';
 import { fetchSkill } from './skills.js';
+import { AGENTS, ALL_AGENT_IDS } from './agents.js';
 import { testConnector, describeConnectorResult } from './mcp.js';
 import {
   generateImage, searchStock, insertImageIntoHtml, fitDimensions, slugifyPrompt,
@@ -79,6 +80,7 @@ function saveJson(key, value) {
 
 // ---------- settings ----------
 let settings = loadJson(SETTINGS_KEY, { providerId: 'openai', apiKey: '', model: '', baseUrl: '' });
+if (!Array.isArray(settings.agents) || !settings.agents.length) settings.agents = [...ALL_AGENT_IDS];
 function provider() {
   return PROVIDERS[settings.providerId] ?? PROVIDERS.openai;
 }
@@ -301,7 +303,7 @@ function renderProjects() {
     del.addEventListener('click', () => {
       store.projects = store.projects.filter((x) => x.id !== p.id);
       if (serverMode && currentUser) {
-        fetch(`/api/projects/${encodeURIComponent(p.id)}`, { method: 'DELETE', credentials: 'same-origin' }).catch(() => {});
+        apiFetch(`/api/projects/${encodeURIComponent(p.id)}`, { method: 'DELETE' }).catch(() => {});
         knownServerIds.delete(p.id);
       }
       if (store.projects.length === 0) {
@@ -348,7 +350,7 @@ function renderFiles() {
     btn.type = 'button';
     btn.className = 'file-btn';
     btn.textContent = name;
-    btn.setAttribute('aria-selected', String(name === currentFile));
+    btn.classList.toggle('active', name === currentFile);
     btn.addEventListener('click', () => {
       currentFile = name;
       renderFiles();
@@ -514,6 +516,12 @@ function renderAll() {
   updateProviderStatus();
   updateGithubStatus();
   renderAuthArea();
+  const statusBar = $('#statusBar');
+  if (statusBar) {
+    statusBar.textContent = serverMode
+      ? (currentUser ? `● Connected as ${currentUser.email} · projects syncing` : '● Full server · not signed in')
+      : '● Static demo · projects stay in this browser';
+  }
 }
 
 // ---------- generation paths ----------
@@ -590,6 +598,7 @@ async function callModel(project, advice) {
     facts: `${factsFromBrief()}${advice ? `\nStack judgement for this request: ${adviceSummary(advice)}` : ''}`,
     currentFiles: project.touchedByAi ? project.files : null,
     extraSkills: installedSkills,
+    agents: settings.agents,
   });
   return chatComplete({
     providerId: settings.providerId,
@@ -660,7 +669,7 @@ async function sendChat(rawText) {
 
     // One automatic repair pass: the audit findings go back to the
     // model, which returns only the files it changes.
-    if (audit.failed.length > 0) {
+    if (audit.failed.length > 0 && (settings.agents ?? []).includes('auditor')) {
       pushMsg(project, 'system', `Audit ${audit.score}/100 — sending ${audit.failed.length} finding(s) back for one repair pass.`, null);
       renderChat();
       try {
@@ -670,7 +679,7 @@ async function sendChat(rawText) {
           apiKey: settings.apiKey,
           model: settings.model,
           baseUrl: settings.baseUrl,
-          system: buildSystemPrompt({ facts: `${factsFromBrief()}\nStack judgement: ${adviceSummary(advice)}`, currentFiles: project.files, extraSkills: installedSkills }),
+          system: buildSystemPrompt({ facts: `${factsFromBrief()}\nStack judgement: ${adviceSummary(advice)}`, currentFiles: project.files, extraSkills: installedSkills, agents: settings.agents }),
           messages: [
             ...historyForModel(project),
             {
@@ -694,6 +703,8 @@ async function sendChat(rawText) {
         }
       }
     }
+    const syntaxFailures = validateProject(project.files ?? {}).filter((r) => !r.ok).length;
+    pushMsg(project, 'system', `Agents: Planner → ${advice.backend ?? 'static'}/${advice.database ?? 'no database'} · Security review ${syntaxFailures ? `flagged ${syntaxFailures} file(s)` : 'clean'} · Auditor ${audit.score}/100${(settings.agents ?? []).includes('auditor') ? '' : ' (repair loop off)'}.`, null);
   } catch (err) {
     if (err?.name === 'AbortError') {
       pushMsg(project, 'system', 'Stopped.', null);
@@ -754,7 +765,10 @@ $('#newProjectBtn').addEventListener('click', () => {
 // ---------- preview chrome ----------
 const viewButtons = [...document.querySelectorAll('[data-view]')];
 function setView(view) {
-  for (const btn of viewButtons) btn.setAttribute('aria-pressed', String(btn.dataset.view === view));
+  for (const btn of viewButtons) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.view === view));
+    btn.setAttribute('aria-selected', String(btn.dataset.view === view));
+  }
   for (const pane of ['preview', 'code', 'audit', 'history', 'images']) {
     document.getElementById(`pane-${pane}`).hidden = pane !== view;
   }
@@ -762,12 +776,26 @@ function setView(view) {
 }
 viewButtons.forEach((btn) => btn.addEventListener('click', () => setView(btn.dataset.view)));
 
+let measureTimer = null;
+function updateMeasureReadout() {
+  const el = $('#measureReadout');
+  if (!el || !deviceFrame) return;
+  const active = [...document.querySelectorAll('[data-device]')].find((b) => b.getAttribute('aria-pressed') === 'true');
+  const label = active?.dataset.device ?? 'desktop';
+  el.textContent = `${deviceFrame.clientWidth}px wide · ${label}`;
+}
 const deviceButtons = [...document.querySelectorAll('[data-device]')];
 deviceButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
     for (const b of deviceButtons) b.setAttribute('aria-pressed', String(b === btn));
     deviceFrame.className = `device-frame device-${btn.dataset.device}`;
+    requestAnimationFrame(updateMeasureReadout);
   });
+});
+updateMeasureReadout();
+window.addEventListener('resize', () => {
+  clearTimeout(measureTimer);
+  measureTimer = setTimeout(updateMeasureReadout, 120);
 });
 
 copyBtn.addEventListener('click', async () => {
@@ -850,7 +878,23 @@ function updateProviderFields() {
 }
 setProvider.addEventListener('change', updateProviderFields);
 
+function buildAgentToggles() {
+  const wrap = $('#agentToggles');
+  if (!wrap) return;
+  wrap.replaceChildren();
+  for (const agent of AGENTS) {
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = agent.id;
+    box.checked = (settings.agents ?? []).includes(agent.id);
+    label.append(box, document.createTextNode(`${agent.name} — ${agent.role}`));
+    wrap.appendChild(label);
+  }
+}
+
 function openSettings() {
+  buildAgentToggles();
   setProvider.value = settings.providerId;
   setApiKey.value = settings.apiKey ?? '';
   setModel.value = settings.model ?? '';
@@ -869,6 +913,7 @@ $('#saveSettingsBtn').addEventListener('click', () => {
     apiKey: p.keyRequired || p.id === 'custom' ? setApiKey.value.trim() : '',
     model: setModel.value.trim(),
     baseUrl: setBaseUrl.value.trim(),
+    agents: [...document.querySelectorAll('#agentToggles input:checked')].map((i) => i.value),
   };
   saveJson(SETTINGS_KEY, settings);
   settingsDialog.close();
@@ -1310,7 +1355,7 @@ $('#dnaImportBtn').addEventListener('click', async () => {
       if (!res.ok) throw new Error(`That site returned HTTP ${res.status}.`);
       html = await res.text();
     }
-    const { palette, fonts, host } = buildImportedPalette({ url: url || 'pasted source', html, css: '' });
+    const { palette, fonts, host, warnings } = buildImportedPalette({ url: url || 'pasted source', html, css: '' });
     const id = `custom-${slugify(host)}-${Date.now().toString(36)}`;
     customPalettes[id] = palette;
     saveCustomPalettes();
@@ -1318,7 +1363,7 @@ $('#dnaImportBtn').addEventListener('click', async () => {
     const radio = form.querySelector(`input[name="palette"][value="${id}"]`);
     if (radio) radio.checked = true;
     status.className = 'test-result good';
-    status.textContent = `Imported from ${host} — accent ${palette.accent}, display font ${fonts.display || 'inherited'}.`;
+    status.textContent = `Imported from ${host} — accent ${palette.accent}, display font ${fonts.display || 'inherited'}.${warnings?.length ? ` ${warnings.join(' ')}` : ''}`;
     generateFromTemplate({
       note: `Design DNA imported from ${host}: palette “Imported · ${host}” selected (accent ${palette.accent}, display font ${fonts.display || '—'}, body font ${fonts.body || '—'}). The site was regenerated with it; with an AI key, new generations follow the same tokens.`,
     });
@@ -1362,13 +1407,13 @@ async function handleImport(fileList) {
     let dnaNote = '';
     if (result.htmlText.trim() || result.cssText.trim()) {
       try {
-        const { palette, host, fonts } = buildImportedPalette({ url: 'imported files', html: result.htmlText, css: result.cssText });
+        const { palette, host, fonts, warnings } = buildImportedPalette({ url: 'imported files', html: result.htmlText, css: result.cssText });
         const id = `custom-${slugify(host)}-${Date.now().toString(36)}`;
         customPalettes[id] = palette;
         saveCustomPalettes();
         buildSwatches();
         brief.paletteId = id;
-        dnaNote = ` Design DNA: accent ${palette.accent}, display font ${fonts.display || 'inherited'} — palette “Imported · ${host}” applied.`;
+        dnaNote = ` Design DNA: accent ${palette.accent}, display font ${fonts.display || 'inherited'} — palette “Imported · ${host}” applied.${warnings?.length ? ` ${warnings.join(' ')}` : ''}`;
       } catch {
         // no colours found in imported code — keep the chosen palette
       }
@@ -1805,6 +1850,68 @@ function renderAuthArea() {
   }
 }
 
+// The sign-in gate: the app opens here and the workspace stays
+// hidden until a session exists (full-server mode). Synced project
+// data only ever loads after login, never before.
+function lockGate() {
+  document.body.classList.add('auth-locked');
+  const gate = $('#authGate');
+  if (gate) gate.hidden = false;
+}
+function unlockGate() {
+  document.body.classList.remove('auth-locked');
+  const gate = $('#authGate');
+  if (gate) gate.hidden = true;
+}
+function setGateMode(mode) {
+  setAuthMode(mode);
+  $('#gateTabLogin')?.setAttribute('aria-pressed', String(mode === 'login'));
+  $('#gateTabSignup')?.setAttribute('aria-pressed', String(mode === 'signup'));
+  const nameField = $('#gateNameField');
+  if (nameField) nameField.hidden = mode !== 'signup';
+  const submit = $('#gateSubmit');
+  if (submit) submit.textContent = mode === 'signup' ? 'Sign up' : 'Log in';
+  const pw = $('#gatePassword');
+  if (pw) {
+    pw.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+    if (mode === 'signup') pw.setAttribute('minlength', '10');
+    else pw.removeAttribute('minlength');
+  }
+  const otherPw = pw?.id === 'authPassword' ? $('#gatePassword') : $('#authPassword');
+  if (otherPw) {
+    otherPw.autocomplete = pw ? pw.autocomplete : mode === 'signup' ? 'new-password' : 'current-password';
+    if (mode === 'signup') otherPw.setAttribute('minlength', '10');
+    else otherPw.removeAttribute('minlength');
+  }
+  const err = $('#gateError');
+  if (err) err.textContent = '';
+}
+$('#gateTabLogin')?.addEventListener('click', () => setGateMode('login'));
+$('#gateTabSignup')?.addEventListener('click', () => setGateMode('signup'));
+$('#guestBtn')?.addEventListener('click', () => unlockGate());
+$('#gateForm')?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const errEl = $('#gateError');
+  errEl.textContent = '';
+  if (!serverMode) {
+    errEl.textContent = 'Accounts need the full server — run start-full.bat, or continue as guest below.';
+    return;
+  }
+  const body = {
+    email: $('#gateEmail').value.trim(),
+    password: $('#gatePassword').value,
+  };
+  if (authMode === 'signup') body.name = $('#gateName').value.trim();
+  try {
+    currentUser = await authenticate(authMode, body);
+    unlockGate();
+    renderAuthArea();
+    await syncAfterLogin();
+  } catch (err) {
+    errEl.textContent = err.message;
+  }
+});
+
 let authMode = 'login';
 function setAuthMode(mode) {
   authMode = mode;
@@ -1813,14 +1920,29 @@ function setAuthMode(mode) {
   const nameField = $('#authNameField');
   if (nameField) nameField.hidden = mode !== 'signup';
   const submit = $('#authSubmitBtn');
-  if (submit) submit.textContent = mode === 'signup' ? 'Create account' : 'Log in';
+  if (submit) submit.textContent = mode === 'signup' ? 'Sign up' : 'Log in';
   const pw = $('#authPassword');
-  if (pw) pw.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+  if (pw) {
+    pw.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+    if (mode === 'signup') pw.setAttribute('minlength', '10');
+    else pw.removeAttribute('minlength');
+  }
+  const otherPw = pw?.id === 'authPassword' ? $('#gatePassword') : $('#authPassword');
+  if (otherPw) {
+    otherPw.autocomplete = pw ? pw.autocomplete : mode === 'signup' ? 'new-password' : 'current-password';
+    if (mode === 'signup') otherPw.setAttribute('minlength', '10');
+    else otherPw.removeAttribute('minlength');
+  }
   const err = $('#authError');
   if (err) err.textContent = '';
 }
 
 function openAuth(mode = 'login') {
+  if (serverMode && !currentUser) {
+    setGateMode(mode);
+    lockGate();
+    return;
+  }
   setAuthMode(mode);
   const note = $('#authModeNote');
   if (note) note.hidden = serverMode;
@@ -1835,13 +1957,40 @@ $('#authTabSignup')?.addEventListener('click', () => setAuthMode('signup'));
 $('#closeAuthBtn')?.addEventListener('click', () => $('#authDialog')?.close());
 $('#logoutBtn')?.addEventListener('click', async () => {
   try {
-    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    await apiFetch('/api/auth/logout', { method: 'POST' });
   } catch {
     // already signed out server-side — the UI updates regardless
   }
   currentUser = null;
   renderAuthArea();
+  lockGate();
 });
+
+function csrfTokenValue() {
+  const m = /(?:^|;\s*)sf_csrf=([^;]+)/.exec(document.cookie);
+  return m ? decodeURIComponent(m[1]) : '';
+}
+
+/** Same-origin API call with credentials and the CSRF header attached. */
+async function apiFetch(path, opts = {}) {
+  const headers = new Headers(opts.headers || {});
+  const method = (opts.method || 'GET').toUpperCase();
+  const token = csrfTokenValue();
+  if (token && method !== 'GET' && method !== 'HEAD') headers.set('X-CSRF-Token', token);
+  return fetch(path, { ...opts, headers, credentials: opts.credentials || 'same-origin' });
+}
+
+async function authenticate(mode, body) {
+  const res = await apiFetch(`/api/auth/${mode === 'signup' ? 'register' : 'login'}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify(body),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || 'Something went wrong.');
+  return j.user;
+}
 
 $('#authForm')?.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -1859,15 +2008,7 @@ $('#authForm')?.addEventListener('submit', async (event) => {
   };
   if (authMode === 'signup') body.name = $('#authName').value.trim();
   try {
-    const res = await fetch(`/api/auth/${authMode === 'signup' ? 'register' : 'login'}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
-      body: JSON.stringify(body),
-    });
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(j.error || 'Something went wrong.');
-    currentUser = j.user;
+    currentUser = await authenticate(authMode, body);
     $('#authDialog')?.close();
     renderAuthArea();
     await syncAfterLogin();
@@ -1878,7 +2019,7 @@ $('#authForm')?.addEventListener('submit', async (event) => {
 
 async function syncAfterLogin() {
   try {
-    const res = await fetch('/api/projects', { credentials: 'same-origin' });
+    const res = await apiFetch('/api/projects');
     if (!res.ok) return;
     const list = await res.json();
     if (Array.isArray(list) && list.length) {
@@ -1893,10 +2034,9 @@ async function syncAfterLogin() {
       if (!activeProject()) store.activeId = store.projects[0]?.id;
     } else if (store.projects?.length) {
       for (const p of store.projects) {
-        await fetch(`/api/projects/${encodeURIComponent(p.id)}`, {
+        await apiFetch(`/api/projects/${encodeURIComponent(p.id)}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin',
           body: JSON.stringify({ name: p.name, data: p }),
         });
         knownServerIds.add(p.id);
@@ -1917,10 +2057,9 @@ function queueServerSync() {
   syncTimer = setTimeout(async () => {
     try {
       for (const p of store.projects ?? []) {
-        await fetch(`/api/projects/${encodeURIComponent(p.id)}`, {
+        await apiFetch(`/api/projects/${encodeURIComponent(p.id)}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin',
           body: JSON.stringify({ name: p.name, data: p }),
         });
         knownServerIds.add(p.id);
@@ -1934,19 +2073,109 @@ function queueServerSync() {
 (async () => {
   serverMode = await detectServerMode();
   renderAuthArea();
-  if (!serverMode) return;
+  if (!serverMode) {
+    // Static demo: no server to authenticate against, so the gate
+    // offers an explicit guest pass into the local-only builder.
+    const guest = $('#guestBtn');
+    if (guest) guest.hidden = false;
+    return;
+  }
   try {
-    const res = await fetch('/api/me', { credentials: 'same-origin' });
+    const res = await apiFetch('/api/me');
     if (res.ok) {
       const j = await res.json();
       currentUser = j.user;
+      unlockGate();
       renderAuthArea();
       await syncAfterLogin();
     }
+    // No session: stay on the gate — the workspace is never shown
+    // (and synced data never loads) before sign-in.
   } catch {
-    // stay in local mode
+    // stay on the gate
   }
 })();
+
+// ---------- sessions & password ----------
+async function loadSessions() {
+  const list = $('#sessionsList');
+  if (!list) return;
+  list.replaceChildren();
+  try {
+    const res = await apiFetch('/api/auth/sessions');
+    if (!res.ok) throw new Error('Could not load sessions.');
+    const { sessions } = await res.json();
+    if (!sessions.length) {
+      const p = document.createElement('p');
+      p.className = 'hint';
+      p.textContent = 'No active sessions.';
+      list.appendChild(p);
+      return;
+    }
+    for (const s of sessions) {
+      const row = document.createElement('div');
+      row.className = 'version-row';
+      const label = document.createElement('span');
+      label.className = 'v-label';
+      label.textContent = s.current ? 'This device (current session)' : `Session · ${new Date(s.createdAt).toLocaleString()}`;
+      const meta = document.createElement('span');
+      meta.className = 'v-meta';
+      meta.textContent = `${s.ip ?? 'unknown IP'} · last seen ${new Date(s.lastSeenAt).toLocaleString()} · ${String(s.userAgent ?? '').slice(0, 48)}`;
+      row.append(label, meta);
+      if (!s.current) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-ghost btn-small';
+        btn.textContent = 'Revoke';
+        btn.addEventListener('click', async () => {
+          await apiFetch(`/api/auth/sessions/${encodeURIComponent(s.id)}`, { method: 'DELETE' });
+          await loadSessions();
+        });
+        row.appendChild(btn);
+      }
+      list.appendChild(row);
+    }
+  } catch (err) {
+    const p = document.createElement('p');
+    p.className = 'hint';
+    p.textContent = err.message;
+    list.appendChild(p);
+  }
+}
+$('#sessionsBtn')?.addEventListener('click', () => {
+  $('#sessionsDialog')?.showModal();
+  void loadSessions();
+});
+$('#closeSessionsBtn')?.addEventListener('click', () => $('#sessionsDialog')?.close());
+$('#revokeOthersBtn')?.addEventListener('click', async () => {
+  await apiFetch('/api/auth/sessions/revoke-others', { method: 'POST' });
+  await loadSessions();
+});
+$('#changePasswordForm')?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const statusEl = $('#cpStatus');
+  statusEl.className = 'test-result';
+  statusEl.textContent = 'Changing…';
+  try {
+    const res = await apiFetch('/api/auth/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        currentPassword: $('#cpCurrent').value,
+        newPassword: $('#cpNew').value,
+      }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || 'Could not change password.');
+    statusEl.className = 'test-result good';
+    statusEl.textContent = 'Password changed. Other sessions were revoked.';
+    event.target.reset();
+    await loadSessions();
+  } catch (err) {
+    statusEl.className = 'test-result bad';
+    statusEl.textContent = err.message;
+  }
+});
 
 // ---------- init ----------
 applyBrief(activeProject().brief);

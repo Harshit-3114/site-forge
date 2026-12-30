@@ -6,6 +6,7 @@
 // anti-slop bans, accessibility, security and SEO constraints, and
 // a strict JSON output contract the builder can parse and audit.
 import { SECURITY_NOTES } from './security.js';
+import { agentInstructions } from './agents.js';
 
 export const SKILL_RULES = [
   { name: 'impeccable', covers: 'Design polish — hierarchy, token discipline, restraint' },
@@ -69,8 +70,12 @@ When editing an existing site: preserve its content, copy and structure unless t
 The builder injects these security guarantees itself: ${SECURITY_NOTES.join(' ')}`;
 
 /** Full prompt as sent to a provider for one turn, with project context. */
-export function buildSystemPrompt({ facts = '', currentFiles = null, extraSkills = [] } = {}) {
+export function buildSystemPrompt({ facts = '', currentFiles = null, extraSkills = [], agents = [] } = {}) {
   const parts = [SITEFORGE_SYSTEM_PROMPT];
+  const agentBlock = agentInstructions(agents);
+  if (agentBlock) {
+    parts.push(`\nACTIVE AGENTS (you are a team; these roles shape your work in order — Planner, Designer, Developer, Security reviewer):\n${agentBlock}`);
+  }
   if (extraSkills?.length) {
     const skillsText = extraSkills
       .map((s) => `### Skill: ${s.name}${s.description ? ` — ${s.description}` : ''} (from ${s.sourceUrl || 'GitHub'})\n${String(s.content || '').slice(0, 6000)}`)
