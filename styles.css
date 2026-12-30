@@ -10,12 +10,14 @@
   --ink: #141414;
   --ink-hover: #000000;
   --muted: #54524c;
-  --faint: #716e66;
+  --faint: #65625a;
   --accent: #c9050f;
   --accent-solid: #e30613;
   --accent-deep: #b9050f;
-  --brand: #e30613;
   --accent-ink: #ffffff;
+  --accent-shine: #ff8a80;
+  --accent-hover-hi: #d90412;
+  --accent-hover-lo: #9c050c;
   --paper: #f4f2ed;
   --paper-ink: #141414;
   --paper-muted: #54524c;
@@ -100,10 +102,10 @@ body {
 .btn:active { transform: scale(0.97); }
 .btn-primary {
   background: linear-gradient(180deg, var(--accent-solid), var(--accent-solid) 45%, var(--accent-deep));
-  color: #ffffff; border-color: transparent;
+  color: var(--accent-ink); border-color: transparent;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 20px rgba(227, 6, 19, 0.35);
 }
-.btn-primary:hover { background: linear-gradient(180deg, #d90412, var(--accent-deep) 55%, #9c050c); border-color: transparent; }
+.btn-primary:hover { background: linear-gradient(180deg, var(--accent-hover-hi), var(--accent-deep) 55%, var(--accent-hover-lo)); border-color: transparent; }
 .btn-arrow {
   display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; flex: none;
   border-radius: 50%; background: rgba(255, 255, 255, 0.3); font-size: 11px; line-height: 1;
@@ -114,6 +116,9 @@ body {
 .btn:hover .btn-arrow { transform: translate(1px, -1px) scale(1.08); }
 .btn-ghost { border-color: var(--line); color: var(--muted); }
 .btn-ghost:hover { color: var(--ink); background: var(--glass-bg); border-color: var(--glass-border); }
+/* Key-needed call to action: accent outline, so Export stays the one filled primary. */
+.ai-cta { border-color: var(--accent); color: var(--accent); background: var(--glass-bg); font-weight: 650; }
+.ai-cta:hover { border-color: var(--accent-deep); color: var(--accent-deep); }
 .btn-small { padding: .45rem .8rem; font-size: 13px; min-height: 40px; }
 .btn-full { width: 100%; }
 .btn:disabled { opacity: .45; cursor: wait; }
@@ -171,7 +176,7 @@ body {
 .brand { display: flex; align-items: center; gap: .65rem; min-width: 0; }
 .brand-mark {
   display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-sm); flex: none;
-  background: var(--brand); color: #ffffff;
+  background: var(--accent-solid); color: var(--accent-ink);
 }
 .brand-name { font-size: 15px; font-weight: 650; letter-spacing: -0.02em; margin: 0; white-space: nowrap; }
 .vdiv { width: 1px; height: 20px; background: var(--line-strong); flex: none; }
@@ -650,7 +655,7 @@ body:not(.auth-locked) .auth-gate { display: none !important; }
 
 /* shiny headline word (React Bits ShinyText / 21st Shiny Button family) */
 .gate-headline .accent {
-  background: linear-gradient(110deg, var(--accent) 42%, #ff8a80 50%, var(--accent) 58%);
+  background: linear-gradient(110deg, var(--accent) 42%, var(--accent-shine) 50%, var(--accent) 58%);
   background-size: 220% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
   animation: shine-sweep 3.5s ease-in-out infinite;
@@ -726,6 +731,7 @@ body:not(.auth-locked) .auth-gate { display: none !important; }
 }
 .stock-card:hover::after { opacity: .5; }
 #gateError:not(:empty) { animation: glitch-jitter .3s steps(2) 2; }
+#gateError:not(:empty)::before { content: "Error: "; font-weight: 700; }
 @keyframes glitch-jitter {
   0% { transform: translate(0); }
   25% { transform: translate(-2px, 1px); text-shadow: 2px 0 rgba(227, 6, 19, 0.5), -2px 0 rgba(30, 110, 255, 0.5); }
@@ -768,5 +774,11 @@ body:not(.auth-locked) .auth-gate { display: none !important; }
     --line-strong: rgba(20, 20, 20, 0.5);
     --muted: #3d3b35;
     --faint: #4f4c44;
+  }
+  :root[data-theme="dark"] {
+    --line: rgba(255, 255, 255, 0.4);
+    --line-strong: rgba(255, 255, 255, 0.55);
+    --muted: #d8d8d0;
+    --faint: #c2c2ba;
   }
 }

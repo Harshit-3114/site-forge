@@ -97,7 +97,7 @@ function updateProviderStatus() {
   const aiBtn = $('#sidebarAiBtn');
   if (aiBtn) {
     const needs = needsKey();
-    aiBtn.classList.toggle('btn-primary', needs);
+    aiBtn.classList.toggle('ai-cta', needs);
     aiBtn.classList.toggle('btn-ghost', !needs);
     aiBtn.textContent = needs ? 'Add your AI key' : 'AI settings';
   }
