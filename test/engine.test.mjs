@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import { buildSite, inlineForPreview, INDUSTRIES } from '../src/templates.js';
 import { auditSite } from '../src/audit.js';
@@ -191,6 +192,18 @@ test('createZip emits a structurally valid archive', () => {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   assert.equal(view.getUint32(eocd, true), 0x06054b50);
   assert.equal(view.getUint16(eocd + 10, true), 2);
+});
+
+test('builder shell keeps inactive panes hidden', () => {
+  // Regression guard: the pane display rules (display:grid) must not
+  // override the hidden attribute, or Preview/Code/Audit stack on
+  // top of each other instead of swapping.
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important/);
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="pane-code" hidden'));
+  assert.ok(html.includes('id="pane-audit" hidden'));
+  assert.ok(!html.includes('id="pane-preview" hidden'));
 });
 
 test('generated index.html is complete and self-consistent', () => {

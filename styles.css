@@ -14,6 +14,9 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+/* Panes toggle via the hidden attribute; this must beat the
+   display:grid rules below or every pane renders at once. */
+[hidden] { display: none !important; }
 html, body { height: 100%; }
 body {
   margin: 0;
