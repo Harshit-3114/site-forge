@@ -1,0 +1,14 @@
+{
+  "name": "site-forge",
+  "version": "1.0.0",
+  "description": "Prompt-to-website builder: describe a business, get a designed, secured, audited static website in one ZIP",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "node server.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}
