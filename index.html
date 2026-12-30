@@ -201,6 +201,7 @@
       <p class="side-foot-links builder-nav-item">
         <a href="landing.html">Landing page</a>
         <a href="https://github.com/Harshit-3114/site-forge" target="_blank" rel="noopener">GitHub repo</a>
+        <button type="button" class="foot-btn" id="cmdHintBtn">⌘K Commands</button>
       </p>
     </aside>
     <div class="splitter" id="splitSidebar" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize sidebar" data-split="sidebar"></div>
@@ -208,7 +209,7 @@
     <section class="chatpane" aria-label="Chat">
       <div class="chat-head">
         <h2>Chat</h2>
-        <span class="chat-status" id="chatStatus">Template mode</span>
+        <button type="button" class="chat-status" id="chatStatus" aria-label="AI provider status. Open account AI settings">Template mode</button>
         <button class="btn btn-ghost btn-small" id="clearChatBtn" type="button">Clear chat</button>
       </div>
       <div class="chat-log" id="chatLog" role="log" aria-label="Chat messages"></div>
@@ -217,12 +218,11 @@
         <button type="button" class="chat-example" data-example="bakery"><strong>The Copper Crust</strong><span>Warm bakery site, Jaipur, services, gallery, cake orders.</span></button>
         <button type="button" class="chat-example" data-example="agency"><strong>Northbeam Studio</strong><span>Dark design-agency site, Bengaluru, services, work, pricing.</span></button>
         <button type="button" class="chat-example" data-example="photographer"><strong>Aarav Mehta</strong><span>Minimal photographer portfolio, Chennai, gallery and booking.</span></button>
-        <p class="hint">Templates generate instantly and offline. Add an AI key in the sidebar when you want free-form chat generation.</p>
       </div>
       <div class="starter-row" id="starterChips"></div>
       <form class="chat-form" id="chatForm">
         <label class="visually-hidden" for="chat-input">Message SiteForge</label>
-        <textarea id="chat-input" rows="2" placeholder="Describe the website, or ask for a change to the current one…"></textarea>
+        <textarea id="chat-input" rows="1" placeholder="Describe the website, or ask for a change to the current one…"></textarea>
         <div class="chat-actions">
           <span class="hint-inline">Enter to send · Shift+Enter for a new line</span>
           <button class="btn btn-ghost" id="stopBtn" type="button" hidden>Stop</button>
@@ -455,7 +455,6 @@
 
   <footer class="builder-footer">
     <p id="statusBar">Static demo · projects stay in this browser</p>
-    <p>SiteForge 2.2.0</p>
   </footer>
 
   <dialog class="settings-dialog" id="sessionsDialog" aria-labelledby="sessionsTitle">

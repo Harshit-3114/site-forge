@@ -93,7 +93,7 @@ function providerStatusText() {
 }
 function updateProviderStatus() {
   $('#providerStatus').textContent = providerStatusText();
-  $('#chatStatus').textContent = needsKey() ? 'Template mode, add a key for AI chat' : providerStatusText();
+  $('#chatStatus').textContent = needsKey() ? 'Template mode · add a key' : providerStatusText();
   const aiBtn = $('#sidebarAiBtn');
   if (aiBtn) {
     const needs = needsKey();
@@ -242,7 +242,7 @@ function briefFromText(text, base) {
 }
 
 // ---------- projects ----------
-const GREETING = 'Hi, describe the website you want, or ask for a change to the current one. Add your own AI key in AI settings for full chat generation, or use the template brief in the sidebar, no key needed. Either way every result is designed from tokens, hardened, and audited before you export it.';
+const GREETING = 'Hi, describe the website you want, or ask for a change to the current one. The examples below generate instantly with no key. Add your own AI key in Account for full chat generation.';
 
 function newProject(brief, name) {
   const files = buildSite({ ...brief, seed: 1 });
@@ -979,6 +979,11 @@ function initSplitter(el, kind) {
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
   });
+  el.addEventListener('dblclick', () => {
+    bxLayout.style.removeProperty(prop);
+    persistLayout();
+    requestAnimationFrame(updateMeasureReadout);
+  });
   el.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
@@ -1029,6 +1034,11 @@ $('#accountEntryBtn')?.addEventListener('click', () => {
   setAccountView('overview');
   $('#accountBackBtn')?.focus();
 });
+$('#chatStatus')?.addEventListener('click', () => {
+  setSidebarMode('account');
+  setAccountView('ai');
+});
+$('#cmdHintBtn')?.addEventListener('click', () => openCommand());
 $('#accountBackBtn')?.addEventListener('click', () => {
   setSidebarMode('builder');
   $('#accountEntryBtn')?.focus();
