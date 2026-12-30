@@ -68,7 +68,7 @@
     .hero-actions { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 2rem; }
     .hero-points { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin-top: 1.6rem; color: var(--muted); font-size: 13.5px; }
     .hero-points strong { color: var(--good); font-weight: 600; }
-    .mock { background: var(--panel); border: 2px solid var(--ink); border-radius: 0; box-shadow: 10px 10px 0 var(--ink); }
+    .mock { background: var(--panel); border: 2px solid var(--ink); border-radius: 0; }
     .mock-inner { padding: 1.1rem; display: grid; gap: .75rem; }
     .mock-bar { display: flex; gap: .4rem; }
     .mock-bar i { width: .65rem; height: .65rem; border-radius: 0; background: var(--raised-2); display: block; }
@@ -81,6 +81,7 @@
 
     .section { padding-top: clamp(4.5rem, 9vw, 7rem); padding-bottom: clamp(5.25rem, 10vw, 7.75rem); border-top: 2px solid var(--ink); }
     .section-head { max-width: 46rem; margin-bottom: 2.4rem; }
+    .sec-num { margin: 0 0 .8rem; font-family: ui-monospace, Consolas, monospace; font-size: 13px; font-weight: 700; letter-spacing: .12em; color: var(--accent); }
     h2 { font-size: clamp(1.9rem, 3.6vw, 2.9rem); margin: 0 0 .8rem; line-height: 1.08; letter-spacing: -0.03em; font-weight: 700; text-wrap: balance; }
     .section-head p { color: var(--muted); margin: 0; }
     .feature-list { border-top: 2px solid var(--ink); }
@@ -173,6 +174,7 @@
     <section class="section" id="features">
       <div class="wrap">
         <div class="section-head rise">
+          <p class="sec-num" aria-hidden="true">01</p>
           <h2>Everything a production build needs, in one place</h2>
           <p>Not another template toy: the discipline of a real client workflow — design system first, security by construction, audit before done — codified into the tool.</p>
         </div>
@@ -214,6 +216,7 @@
     <section class="section" id="how">
       <div class="wrap">
         <div class="section-head rise">
+          <p class="sec-num" aria-hidden="true">02</p>
           <h2>How it works</h2>
           <p>Three steps, with checks at every joint — the same loop a careful engineer runs, automated.</p>
         </div>
@@ -273,6 +276,7 @@
     <section class="section" id="security">
       <div class="wrap">
         <div class="section-head rise">
+          <p class="sec-num" aria-hidden="true">03</p>
           <h2>Security is a feature, not a patch</h2>
           <p>Controls are enforced by the builder itself — a language model (yours or anyone's) never gets custody of them:</p>
         </div>
@@ -289,6 +293,7 @@
 
     <section class="section">
       <div class="wrap cta-band rise">
+        <p class="sec-num" aria-hidden="true">04</p>
         <h2>Build something real today</h2>
         <p>No account needed to explore the demo. Add your own AI key when you want chat generation.</p>
         <a class="btn btn-primary" href="index.html">Open the builder</a>

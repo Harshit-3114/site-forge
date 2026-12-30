@@ -821,6 +821,7 @@ function updateMeasureReadout() {
     return;
   }
   measureRetries = 0;
+  el.style.width = `${width}px`;
   const active = [...document.querySelectorAll('[data-device]')].find((b) => b.getAttribute('aria-pressed') === 'true');
   const label = active?.dataset.device ?? 'desktop';
   el.textContent = `${width}px wide · ${label}`;
