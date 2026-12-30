@@ -2256,6 +2256,8 @@ function unlockGate() {
   }
   requestAnimationFrame(updateMeasureReadout);
 }
+let authMode = 'login';
+
 function setGateMode(mode) {
   setAuthMode(mode);
   $('#gateTabLogin')?.setAttribute('aria-pressed', String(mode === 'login'));
@@ -2306,7 +2308,6 @@ $('#gateForm')?.addEventListener('submit', async (event) => {
   }
 });
 
-let authMode = 'login';
 function setAuthMode(mode) {
   authMode = mode;
   $('#authTabLogin')?.setAttribute('aria-pressed', String(mode === 'login'));

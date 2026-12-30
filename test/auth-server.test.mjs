@@ -260,3 +260,11 @@ test('builder starts at the sign-in gate with the workspace hidden', () => {
   const app = readFileSync(join(ROOT, 'src', 'app.js'), 'utf8');
   assert.ok(app.includes('authenticate('), 'gate and dialog share one authenticate() path');
 });
+
+test('script init order: no top-level call touches a later let declaration', () => {
+  const app = readFileSync(join(ROOT, 'src', 'app.js'), 'utf8');
+  const authModeDecl = app.indexOf('let authMode');
+  assert.ok(authModeDecl > -1, 'authMode declaration exists');
+  assert.ok(authModeDecl < app.indexOf("setGateMode('login')"), 'authMode must be declared before the gate init call');
+  assert.ok(!/^syncAccountEntry\(\);/m.test(app), 'no top-level syncAccountEntry() call (currentUser TDZ)');
+});
