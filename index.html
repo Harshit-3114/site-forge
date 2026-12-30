@@ -80,7 +80,7 @@
       <span class="score-pill" id="scorePill" role="status" aria-label="Audit score">Audit -/100</span>
       <span class="auth-area" id="authArea">
         <button class="btn btn-ghost" id="loginBtn" type="button">Log in</button>
-        <button class="btn btn-ghost" id="signupBtn" type="button">Sign up</button>
+        <button class="btn btn-ghost" id="signupBtn" type="button" hidden>Sign up</button>
       </span>
       <span class="auth-user" id="authUser" hidden>
         <span class="auth-email" id="authEmail"></span>
@@ -108,7 +108,7 @@
         <h2 class="side-h">AI provider</h2>
         <p class="provider-status" id="providerStatus">No AI key, template mode</p>
         <button class="btn btn-ghost btn-small ai-cta open-settings" id="sidebarAiBtn" type="button">Add your AI key</button>
-        <p class="hint">Bring your own key (OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama…). Stored only in this browser, sent only to the provider you choose.</p>
+        <p class="hint">Keys stay in this browser, sent only to your chosen provider.</p>
       </section>
 
       <details class="side-details">
@@ -137,13 +137,15 @@
         </div>
       </details>
 
-      <section class="side-section import-card" id="importCard">
-        <h2 class="side-h">Import project</h2>
-        <p class="hint hint-tight">Drop a brief (Markdown), a brochure (.docx/.pdf), existing HTML/CSS/JS, or a .zip of a whole site, we extract the business details and build a project from it.</p>
-        <input type="file" id="importInput" multiple hidden accept=".md,.markdown,.txt,.doc,.docx,.pdf,.html,.htm,.css,.js,.mjs,.json,.py,.sql,.yml,.yaml,.toml,.zip">
-        <button class="btn btn-ghost btn-small" id="importBtn" type="button">Choose files…</button>
-        <p class="test-result" id="importStatus" role="status"></p>
-      </section>
+      <details class="side-details import-card" id="importCard">
+        <summary class="side-h side-summary">Import project</summary>
+        <div class="side-details-body">
+          <p class="hint hint-tight">Drop a brief (Markdown), a brochure (.docx/.pdf), existing HTML/CSS/JS, or a .zip of a whole site, we extract the business details and build a project from it.</p>
+          <input type="file" id="importInput" multiple hidden accept=".md,.markdown,.txt,.doc,.docx,.pdf,.html,.htm,.css,.js,.mjs,.json,.py,.sql,.yml,.yaml,.toml,.zip">
+          <button class="btn btn-ghost btn-small" id="importBtn" type="button">Choose files…</button>
+          <p class="test-result" id="importStatus" role="status"></p>
+        </div>
+      </details>
 
       <details class="side-section template-brief" id="templateBrief">
         <summary>Template brief <span class="summary-note">no AI key needed</span></summary>
@@ -218,6 +220,7 @@
       <div class="chat-head">
         <h2>Chat</h2>
         <span class="chat-status" id="chatStatus">Template mode</span>
+        <button class="btn btn-ghost btn-small" id="clearChatBtn" type="button">Clear chat</button>
       </div>
       <div class="chat-log" id="chatLog" role="log" aria-label="Chat messages"></div>
       <div class="chat-examples" id="chatExamples">

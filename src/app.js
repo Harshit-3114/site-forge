@@ -314,7 +314,15 @@ function renderProjects() {
         knownServerIds.delete(p.id);
       }
       if (store.projects.length === 0) {
-        const fresh = newProject(readBriefForm());
+        // Last project deleted: start genuinely blank. Re-reading the
+        // template form here used to resurrect the deleted project from
+        // its bakery defaults, so the delete looked like it did nothing.
+        const blankBrief = {
+          businessName: '', tagline: '', description: '', city: '', email: '',
+          industry: 'local', dataNeeds: 'auto', paletteId: 'industrial',
+          sections: { services: false, gallery: false, testimonials: false, pricing: false, faq: false, contact: true },
+        };
+        const fresh = newProject(blankBrief);
         store.projects = [fresh];
         store.activeId = fresh.id;
       } else if (store.activeId === p.id) {
@@ -492,9 +500,11 @@ function renderChat() {
     chatLog.appendChild(wrap);
   }
 
-  // Starter chips only at the start of a conversation.
+  // Starter chips duplicate the example cards; show them only once
+  // the examples are gone (i.e. never while examples are visible).
   const starters = $('#starterChips');
   starters.replaceChildren();
+  starters.hidden = project.chat.length <= 1;
   if (project.chat.length <= 1) {
     for (const starter of STARTERS) {
       const chip = document.createElement('button');
@@ -900,6 +910,16 @@ document.querySelectorAll('.cmd-item').forEach((item) => {
     else if (action === 'sidebar') $('#sidebarToggle')?.click();
     else if (action?.startsWith('view:')) setView(action.slice(5));
   });
+});
+
+// Clear chat: reset the conversation to the greeting, keep the project.
+$('#clearChatBtn')?.addEventListener('click', () => {
+  const project = activeProject();
+  project.chat = [{ role: 'assistant', text: GREETING, ts: Date.now() }];
+  touch(project);
+  saveProjects();
+  renderChat();
+  toast('Chat cleared');
 });
 
 // Composer grows with the text (to a cap), resets after send.
