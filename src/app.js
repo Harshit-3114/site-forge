@@ -830,7 +830,9 @@ const deviceButtons = [...document.querySelectorAll('[data-device]')];
 deviceButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
     for (const b of deviceButtons) b.setAttribute('aria-pressed', String(b === btn));
-    deviceFrame.className = `device-frame device-${btn.dataset.device}`;
+    deviceFrame.className = `device-frame device-${btn.dataset.device} animating`;
+    clearTimeout(deviceFrame._animTimer);
+    deviceFrame._animTimer = setTimeout(() => deviceFrame.classList.remove('animating'), 320);
     requestAnimationFrame(updateMeasureReadout);
   });
 });
