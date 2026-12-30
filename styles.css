@@ -1,35 +1,36 @@
-/* SiteForge builder — design system v3.
-   Principles: flat zinc surfaces, one hairline per boundary, 6px controls /
-   8px panels, white primary actions, amber reserved for brand, focus and
-   active indicators. No gradients, no glow, no pill buttons, no shadows
-   except dialogs. Dense but calm: 13-14px UI text, 11px section labels. */
+/* SiteForge builder — Swiss editorial system on graphite.
+   One signal-red accent, neutral graphite surfaces, square controls,
+   hairline rules, hard type. No gradients, glow, glass or blur motion.
+   Dense but calm: 13-14px UI text, tabular figures throughout. */
 :root {
-  --bg: #0a0a12;
-  --panel: #12121a;
-  --rail: #151522;
-  --raised: #1b1b26;
-  --raised-2: #232330;
-  --ink: #f4f4f6;
-  --ink-hover: #d8d8e8;
-  --muted: #a8a6b8;
-  --faint: #8b8998;
-  --accent: #8b7cff;
-  --accent-solid: #6c5ce7;
-  --accent-deep: #5546c4;
-  --accent-2: #2fd6b5;
-  --brand: #e8b33c;
+  --bg: #121212;
+  --panel: #1a1a1a;
+  --rail: #161616;
+  --raised: #222222;
+  --raised-2: #2c2c2c;
+  --ink: #f5f5f2;
+  --ink-hover: #dcdcd6;
+  --muted: #ababa4;
+  --faint: #93938b;
+  --accent: #ff4d42;
+  --accent-solid: #e30613;
+  --accent-deep: #b9050f;
+  --brand: #e30613;
   --accent-ink: #ffffff;
-  --line: rgba(190, 185, 255, 0.1);
-  --line-strong: rgba(190, 185, 255, 0.24);
+  --paper: #f4f2ed;
+  --paper-ink: #141414;
+  --paper-muted: #54524c;
+  --line: rgba(245, 245, 242, 0.09);
+  --line-strong: rgba(245, 245, 242, 0.22);
   --good: #5fb98a;
   --warn: #d9b45b;
   --bad: #e5736b;
   --bad-ink: #f0a49e;
   --preview-bg: #ffffff;
-  --code-bg: #0b0b10;
-  --scroll-thumb: #2e2e3e;
-  --r-xs: 4px;
-  --r-sm: 6px;
+  --code-bg: #0d0d0d;
+  --scroll-thumb: #333333;
+  --r-xs: 2px;
+  --r-sm: 2px;
   --r: 8px;
   --r-lg: 12px;
   --r-xl: 16px;
@@ -58,6 +59,7 @@ body {
   font-size: 14px;
   line-height: 1.55;
   letter-spacing: -0.005em;
+  font-variant-numeric: tabular-nums;
 }
 ::selection { background: var(--raised-2); color: var(--ink); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-xs); }
@@ -114,7 +116,7 @@ body {
 .field input:focus, .field textarea:focus, .field select:focus,
 .inline-form input:focus, .new-file-row input:focus,
 .chat-form textarea:focus, .code-editor:focus {
-  outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(139, 124, 255, 0.35);
+  outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 77, 66, 0.35);
 }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
 .hint { color: var(--muted); font-size: 12px; margin: .45rem 0 0; line-height: 1.5; }
@@ -133,6 +135,7 @@ body {
 .seg button {
   border: 0; background: transparent; color: var(--muted); cursor: pointer;
   font: inherit; font-size: 12.5px; font-weight: 550; padding: .42rem .8rem; border-radius: var(--r-sm); min-height: 40px;
+  transition: background .2s ease-out, color .2s ease-out;
 }
 .seg button:hover { color: var(--ink); }
 .seg button[aria-pressed="true"] { background: var(--raised-2); color: var(--ink); }
@@ -146,12 +149,12 @@ body {
 }
 .topbar::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2) 55%, var(--brand));
+  background: var(--accent);
 }
 .brand { display: flex; align-items: center; gap: .65rem; min-width: 0; }
 .brand-mark {
   display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-sm); flex: none;
-  background: var(--brand); color: #221600;
+  background: var(--brand); color: #ffffff;
 }
 .brand-name { font-size: 15px; font-weight: 650; letter-spacing: -0.02em; margin: 0; white-space: nowrap; }
 .vdiv { width: 1px; height: 20px; background: var(--line-strong); flex: none; }
@@ -268,6 +271,20 @@ body {
 .chat-head h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--faint); margin: 0; font-weight: 650; }
 .chat-status { font-size: 12px; color: var(--muted); }
 .chat-log { flex: 1; min-height: 0; overflow-y: auto; padding: 22px 24px 18px; display: flex; flex-direction: column; gap: 20px; }
+/* Short conversations sit at the bottom, next to the composer — no dead void. */
+.chat-log > :first-child { margin-top: auto; }
+.chat-examples { display: grid; gap: .5rem; padding: 0 1.25rem .9rem; }
+.chat-examples[hidden] { display: none; }
+.chat-examples-title { margin: 0; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .1em; color: var(--faint); }
+.chat-example {
+  display: grid; gap: .15rem; text-align: left; cursor: pointer; font: inherit;
+  background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-sm);
+  padding: .65rem .85rem; color: var(--ink); min-height: 44px;
+}
+.chat-example:hover { background: var(--raised-2); border-color: var(--line-strong); }
+.chat-example strong { font-size: 13.5px; font-weight: 650; }
+.chat-example span { font-size: 12.5px; color: var(--muted); }
+.chat-examples .hint { margin: 0; }
 .msg { display: flex; flex-direction: column; max-width: 100%; }
 .msg-user { align-items: flex-end; }
 .msg-assistant { align-items: stretch; }
@@ -337,6 +354,7 @@ body {
   border: 0; background: transparent; color: var(--muted); cursor: pointer;
   font: inherit; font-size: 13px; font-weight: 550; padding: 0 .8rem; min-height: 44px;
   box-shadow: inset 0 -2px 0 transparent;
+  transition: color .2s ease-out, box-shadow .2s ease-out;
 }
 .stage-tabs button:hover { color: var(--ink); }
 .stage-tabs button[aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
@@ -511,26 +529,33 @@ body.auth-locked .builder-footer { display: none !important; }
 body:not(.auth-locked) .auth-gate { display: none !important; }
 .auth-gate { flex: 1; display: grid; grid-template-columns: 1.05fr .95fr; min-height: 0; background: var(--bg); }
 .gate-brand-panel {
-  border-right: 1px solid var(--line); background: var(--rail);
-  padding: clamp(2rem, 5vw, 4rem);
-  display: flex; flex-direction: column; justify-content: center; gap: 1.4rem;
+  border-right: 2px solid var(--paper-ink); background: var(--paper); color: var(--paper-ink);
+  padding: clamp(2.2rem, 5vw, 4.5rem);
+  display: flex; flex-direction: column; gap: 1.6rem;
 }
 .gate-brand-panel .brand { align-items: center; }
-.gate-headline { font-size: clamp(1.9rem, 3.4vw, 2.9rem); line-height: 1.12; letter-spacing: -0.025em; margin: 0; font-weight: 650; }
+.gate-brand-panel .brand-name { color: var(--paper-ink); }
+.gate-headline { font-size: clamp(2.7rem, 4.6vw, 4.1rem); line-height: 1.02; letter-spacing: -0.035em; margin: 0; font-weight: 700; color: var(--paper-ink); text-wrap: balance; }
 .gate-headline .accent { color: var(--brand); }
-.gate-proofs { display: grid; gap: .9rem; margin-top: .6rem; }
-.gate-proof { display: flex; gap: .8rem; align-items: baseline; border-top: 1px solid var(--line); padding-top: .9rem; }
-.gate-proof .num { color: var(--faint); font-family: ui-monospace, Consolas, monospace; font-size: 12px; font-weight: 700; }
-.gate-proof p { margin: 0; color: var(--muted); font-size: 13.5px; }
-.gate-proof strong { color: var(--ink); display: block; font-size: 14px; }
-.auth-gate-main { display: grid; place-items: center; padding: 1.5rem; }
-.auth-gate-card {
-  width: 100%; max-width: 400px; display: grid; gap: .9rem;
-  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 1.6rem;
-  box-shadow: var(--shadow-dialog);
+.gate-proofs { display: grid; margin-top: .4rem; border-top: 2px solid var(--paper-ink); }
+.gate-proof { display: flex; gap: 1rem; align-items: baseline; border-top: 1px solid rgba(20, 20, 20, 0.18); padding: 1.05rem 0; }
+.gate-proof:first-child { border-top: 0; }
+.gate-proof .num { color: #c9050f; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; font-weight: 700; }
+.gate-proof p { margin: 0; color: var(--paper-muted); font-size: 15px; line-height: 1.6; max-width: 33rem; }
+.gate-proof strong { color: var(--paper-ink); display: block; font-size: 16.5px; font-weight: 700; letter-spacing: -0.015em; margin-bottom: .15rem; }
+.gate-specs {
+  margin: auto 0 0; border-top: 2px solid var(--paper-ink); padding-top: 1rem;
+  font-family: ui-monospace, Consolas, monospace; font-size: 11px; line-height: 1.9;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--paper-muted);
 }
+.auth-gate-main { display: grid; place-items: center; padding: clamp(1.5rem, 4vw, 3rem); background: var(--rail); }
+.auth-gate-card {
+  width: 100%; max-width: 420px; display: grid; gap: 1rem;
+  background: transparent; border: 0; padding: 0;
+}
+.auth-gate-card .field input { background: #0d0d0d; border-color: var(--line-strong); }
 .auth-gate-brand { justify-content: flex-start; }
-.auth-gate-card h1 { margin: 0; font-size: 1.3rem; font-weight: 650; letter-spacing: -0.02em; }
+.auth-gate-card h1 { margin: 0; font-size: 1.65rem; font-weight: 700; letter-spacing: -0.025em; }
 .auth-gate-card .dialog-note { margin: 0; }
 .gate-tabs { justify-self: start; }
 .auth-dialog .seg { margin-bottom: 1rem; }

@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SiteForge — chat-to-website builder, secure by construction</title>
   <meta name="description" content="Describe a website in chat and get a designed, secured, audited static site. Bring your own AI key — it stays in your browser.">
-  <meta name="theme-color" content="#0a0a12">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e8b33c'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='34' font-weight='700' text-anchor='middle' fill='%23221600'%3ES%3C/text%3E%3C/svg%3E">
+  <meta name="theme-color" content="#121212">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SiteForge — chat-to-website builder, secure by construction">
+  <meta property="og:description" content="Describe a website in chat and get a designed, secured, audited static site. Bring your own AI key — it stays in your browser.">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e30613'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='34' font-weight='700' text-anchor='middle' fill='%23ffffff'%3ES%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body class="auth-locked">
@@ -35,6 +39,7 @@
           <p><strong>Audited before done</strong>26 checks across SEO, accessibility, security and performance — 100/100 before export.</p>
         </div>
       </div>
+      <p class="gate-specs">BYOK — keys stay in your browser · httpOnly sessions · Audit 100/100 before export</p>
     </div>
     <div class="auth-gate-main">
       <div class="auth-gate-card">
@@ -63,7 +68,7 @@
 
   <header class="topbar">
     <div class="brand">
-      <button class="btn btn-ghost btn-small" id="sidebarToggle" type="button" aria-label="Toggle sidebar" aria-expanded="true">Panel</button>
+      <button class="btn btn-ghost btn-small" id="sidebarToggle" type="button" aria-label="Toggle sidebar" aria-expanded="true">Sidebar</button>
       <span class="brand-mark" aria-hidden="true">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l2.4 6.2L21 9.3l-5 4.4 1.6 6.5L12 16.7l-5.6 3.5L8 13.7 3 9.3l6.6-1.1L12 2z" fill="currentColor"/></svg>
       </span>
@@ -101,7 +106,7 @@
       <section class="side-section">
         <h2 class="side-h">AI provider</h2>
         <p class="provider-status" id="providerStatus">No AI key — template mode</p>
-        <button class="btn btn-ghost btn-small open-settings" type="button">Add your AI key</button>
+        <button class="btn btn-primary btn-small open-settings" id="sidebarAiBtn" type="button">Add your AI key</button>
         <p class="hint">Bring your own key (OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama…). Stored only in this browser, sent only to the provider you choose.</p>
       </section>
 
@@ -210,6 +215,13 @@
         <span class="chat-status" id="chatStatus">Template mode</span>
       </div>
       <div class="chat-log" id="chatLog" role="log" aria-label="Chat messages"></div>
+      <div class="chat-examples" id="chatExamples">
+        <p class="chat-examples-title">Start from an example — no AI key needed</p>
+        <button type="button" class="chat-example" data-example="bakery"><strong>The Copper Crust</strong><span>Warm bakery site, Jaipur — services, gallery, cake orders.</span></button>
+        <button type="button" class="chat-example" data-example="agency"><strong>Northbeam Studio</strong><span>Dark design-agency site, Bengaluru — services, work, pricing.</span></button>
+        <button type="button" class="chat-example" data-example="photographer"><strong>Aarav Mehta</strong><span>Minimal photographer portfolio, Chennai — gallery and booking.</span></button>
+        <p class="hint">Templates generate instantly and offline. Add an AI key in the sidebar when you want free-form chat generation.</p>
+      </div>
       <div class="starter-row" id="starterChips"></div>
       <form class="chat-form" id="chatForm">
         <label class="visually-hidden" for="chat-input">Message SiteForge</label>

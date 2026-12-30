@@ -94,6 +94,13 @@ function providerStatusText() {
 function updateProviderStatus() {
   $('#providerStatus').textContent = providerStatusText();
   $('#chatStatus').textContent = needsKey() ? 'Template mode — add a key for AI chat' : providerStatusText();
+  const aiBtn = $('#sidebarAiBtn');
+  if (aiBtn) {
+    const needs = needsKey();
+    aiBtn.classList.toggle('btn-primary', needs);
+    aiBtn.classList.toggle('btn-ghost', !needs);
+    aiBtn.textContent = needs ? 'Add your AI key' : 'AI settings';
+  }
 }
 
 // ---------- palette swatches ----------
@@ -503,6 +510,24 @@ function renderChat() {
     }
   }
 
+  // Example briefs fill the empty first-run chat; gone once talking.
+  const examples = $('#chatExamples');
+  if (examples) {
+    examples.hidden = project.chat.length > 1;
+    if (!examples.dataset.wired) {
+      examples.dataset.wired = '1';
+      for (const btn of examples.querySelectorAll('[data-example]')) {
+        btn.addEventListener('click', () => {
+          const starter = STARTERS.find((s) => s.preset === btn.dataset.example);
+          if (!starter) return;
+          applyBrief(PRESETS[starter.preset]);
+          persistBriefFromForm();
+          void sendChat(starter.prompt);
+        });
+      }
+    }
+  }
+
   chatLog.scrollTop = chatLog.scrollHeight;
 }
 
@@ -784,12 +809,21 @@ $('#sidebarToggle')?.addEventListener('click', () => {
 });
 
 let measureTimer = null;
+let measureRetries = 0;
 function updateMeasureReadout() {
   const el = $('#measureReadout');
   if (!el || !deviceFrame) return;
+  const width = deviceFrame.clientWidth;
+  if (!width) {
+    // Still hidden behind the sign-in gate — retry until it has size
+    // instead of freezing on a bogus "0px wide" reading.
+    if (measureRetries++ < 90) requestAnimationFrame(updateMeasureReadout);
+    return;
+  }
+  measureRetries = 0;
   const active = [...document.querySelectorAll('[data-device]')].find((b) => b.getAttribute('aria-pressed') === 'true');
   const label = active?.dataset.device ?? 'desktop';
-  el.textContent = `${deviceFrame.clientWidth}px wide · ${label}`;
+  el.textContent = `${width}px wide · ${label}`;
 }
 const deviceButtons = [...document.querySelectorAll('[data-device]')];
 deviceButtons.forEach((btn) => {
@@ -800,6 +834,9 @@ deviceButtons.forEach((btn) => {
   });
 });
 updateMeasureReadout();
+if (deviceFrame && 'ResizeObserver' in window) {
+  new ResizeObserver(() => updateMeasureReadout()).observe(deviceFrame);
+}
 window.addEventListener('resize', () => {
   clearTimeout(measureTimer);
   measureTimer = setTimeout(updateMeasureReadout, 120);
@@ -1869,6 +1906,7 @@ function unlockGate() {
   document.body.classList.remove('auth-locked');
   const gate = $('#authGate');
   if (gate) gate.hidden = true;
+  requestAnimationFrame(updateMeasureReadout);
 }
 function setGateMode(mode) {
   setAuthMode(mode);
