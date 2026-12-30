@@ -530,26 +530,6 @@ function renderChat() {
     chatLog.appendChild(wrap);
   }
 
-  // Starter chips duplicate the example cards; show them only once
-  // the examples are gone (i.e. never while examples are visible).
-  const starters = $('#starterChips');
-  starters.replaceChildren();
-  starters.hidden = project.chat.length <= 1;
-  if (project.chat.length <= 1) {
-    for (const starter of STARTERS) {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'starter-chip';
-      chip.textContent = starter.label;
-      chip.addEventListener('click', () => {
-        applyBrief(PRESETS[starter.preset]);
-        persistBriefFromForm();
-        void sendChat(starter.prompt);
-      });
-      starters.appendChild(chip);
-    }
-  }
-
   // Example briefs fill the empty first-run chat; gone once talking.
   const examples = $('#chatExamples');
   if (examples) {
@@ -2293,6 +2273,7 @@ function setGateMode(mode) {
   const err = $('#gateError');
   if (err) err.textContent = '';
 }
+setGateMode('login');
 $('#gateTabLogin')?.addEventListener('click', () => setGateMode('login'));
 $('#gateTabSignup')?.addEventListener('click', () => setGateMode('signup'));
 $('#guestBtn')?.addEventListener('click', () => unlockGate());

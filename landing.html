@@ -279,6 +279,11 @@
     :root[data-theme="dark"] .diagram svg line { stroke: #b8b8b0; }
     :root[data-theme="dark"] .diagram svg marker path { fill: #b8b8b0; }
     :root[data-theme="dark"] .mock-bar i { background: var(--raised-2); }
+    @media (prefers-reduced-transparency: reduce) {
+      :root { --glass-bg: rgba(255,255,255,.96); --glass-bg-soft: rgba(255,255,255,.94); --glass-filter: none; }
+      :root[data-theme="dark"] { --glass-bg: rgba(24,24,30,.96); --glass-bg-soft: rgba(24,24,30,.94); }
+      *, *::before, *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    }
     @media (prefers-contrast: more) {
       :root { --line: rgba(20,20,20,.35); --line-strong: rgba(20,20,20,.5); --muted: #3d3b35; --faint: #4f4c44; }
       :root[data-theme="dark"] { --line: rgba(255,255,255,.4); --line-strong: rgba(255,255,255,.55); --muted: #d8d8d0; --faint: #c2c2ba; }
