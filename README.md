@@ -3,67 +3,85 @@
 [![CI](https://github.com/Harshit-3114/site-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/Harshit-3114/site-forge/actions/workflows/ci.yml)
 [![Live demo](https://img.shields.io/badge/live%20demo-harshit--3114.github.io%2Fsite--forge-e0a92e)](https://harshit-3114.github.io/site-forge/)
 
-**Prompt-to-website builder, secure by construction.** Describe a business — name, tagline, city, the kind of site — and get a complete, deployable static website in one ZIP: designed from a token system, hardened with real security headers, and graded by a built-in audit before you ever ship it.
+**Chat-to-website builder, secure by construction.** Describe the site in a chat window — with your own AI key — and get a complete, deployable static website: designed from a token system, hardened with real security headers, graded by a built-in audit, versioned on GitHub, and exported in one ZIP.
 
 Live builder: <https://harshit-3114.github.io/site-forge/>
 
-Built the way production client sites should be built — the same workflow used for real agency work, codified as a tool:
+The workflow of a production client build, codified as a tool:
 
 | Step in the workflow | In SiteForge |
 |---|---|
 | Design system first (DESIGN.md before components) | 4 palette/type token sets; every generated page consumes tokens only |
-| Security pass before launch | CSP + HSTS + nosniff + frame protection ship as `_headers` / `vercel.json`; honeypot form; no inline handlers; noopener enforced |
-| Audit before "done" | 26-check audit (SEO / UX & accessibility / Security / Performance) with a live 0–100 score; generated sites score 100/100 by construction |
-| Ship static, fast, cacheable | Zero third-party requests in generated sites: system fonts, external CSS/JS, no trackers |
+| AI writes code under house rules | The system prompt your provider receives carries the design, anti-slop, accessibility, security and SEO rules (impeccable, design-taste, emil-design-eng, frontend-ui-engineering, security-and-hardening — distilled, and visible in AI settings) |
+| Security pass before launch | CSP + HSTS + nosniff + frame protection ship as `_headers` / `vercel.json` — enforced by the builder, overwritten even if a model tries to weaken them |
+| Audit before "done" | 26-check audit (SEO / UX & accessibility / Security / Performance), live 0–100 score; failing results go back to the model once for an auto-fix pass |
+| Version control | Local checkpoints on every generation/edit/restore, plus real GitHub history: connect, push, browse commits, restore any version, publish with Pages |
 
 ## Run it
 
-Local-first and dependency-free — your brief never leaves the browser.
+Local-first and dependency-free. Your briefs, projects, chats and keys live in `localStorage` — SiteForge has no server.
 
 ```bash
 npm run dev     # http://localhost:4173
-npm test        # 17 tests over the generator, audit, security files and ZIP writer
+npm test        # 44 tests: generator, audit, AI adapters, GitHub client, ZIP writer
 ```
-
-Or just open the live demo above. Everything — generation, preview, audit, ZIP export — happens client-side. The brief persists to `localStorage`.
 
 ## How it works
 
-1. **Brief** — business name, tagline, description, city, email, template (local business / agency / portfolio / SaaS), palette, sections.
-2. **Generate** — deterministic templates (seeded, so "Shuffle copy" varies testimonials/order) produce 8 files: `index.html`, `styles.css` (the token layer + components), `script.js`, `_headers`, `vercel.json`, `sitemap.xml`, `robots.txt`, and a launch-checklist `README.md`.
-3. **Preview** — the generated CSS/JS are inlined into a sandboxed iframe, desktop/tablet/mobile widths.
-4. **Audit** — the same check families as the [web-auditor](https://github.com/Harshit-3114/web-auditor) CLI, run on the file map: metadata, heading outline, labels, landmarks, CSP/HSTS/honeypot headers, external-resource and render-blocking checks. Failures cost points by severity.
+1. **Chat** — describe a site or ask for a change ("make the hero darker", "add pricing"). With an AI key added, your provider writes the code under contract: full files as JSON, allowed paths only. Without a key, chat falls back to the deterministic template brief in the sidebar — same design/security/audit guarantees, no AI involved.
+2. **Guardrails** — whatever the model returns is path-validated, merged over safe defaults, and stamped with canonical security headers. Then the audit runs; failures cost points and are sent back to the model once for repair. The model writes design and content; it does not get custody of security or quality.
+3. **Preview / Code / Audit / History** — live preview at desktop/tablet/mobile widths; a real code editor (Edit → Save → re-audit); the full audit report; local checkpoints with one-click restore.
+4. **GitHub** — connect with a personal access token (fine-grained: Metadata Read + Contents Read & write). Push creates the repo if needed and commits every file; the History tab lists real commits with per-commit restore; **Publish via Pages** enables GitHub Pages and gives you the live URL.
 5. **Export** — a real `.zip` (hand-rolled stored-entry writer, no dependencies) ready to drop on Netlify, Vercel, or any static host.
 
-Every generated site also ships a launch checklist: replace `example.com`, wire the contact form to your endpoint (the honeypot stays), swap gallery tiles for real photos with width/height attributes.
+Every generated site ships a launch checklist: replace `example.com`, wire the contact form to your endpoint (the honeypot stays), swap gallery tiles for real photos with width/height attributes.
+
+## Bring your own key
+
+| Provider | Endpoint | Key needed |
+|---|---|---|
+| OpenAI | `api.openai.com/v1` | yes |
+| Anthropic (Claude) | `api.anthropic.com/v1` | yes (direct-browser-access header) |
+| Google Gemini | `generativelanguage.googleapis.com/v1beta` | yes |
+| Groq | `api.groq.com/openai/v1` | yes |
+| OpenRouter | `openrouter.ai/api/v1` | yes |
+| Ollama (local) | `localhost:11434/v1` | no — run `OLLAMA_ORIGINS="*" ollama serve` |
+| Custom | any OpenAI-compatible base URL you paste | optional |
+
+Keys are stored only in your browser and sent only to the provider you choose. Some providers block browser-origin calls (CORS) — the app says so plainly when that happens instead of failing silently.
 
 ## What it deliberately is NOT
 
-- **Not an LLM agent (yet).** v1 is a deterministic template generator — same brief, same bytes, every time. That is what makes the audit score trustworthy. An AI copy/intent layer is the planned v2.
-- **Not a host.** Export a ZIP and deploy anywhere static; SiteForge never sees your site or your visitors.
-- **Not a page-builder canvas.** Editing is code-level (Code tab) plus brief-level controls. Drag-and-drop blocks are on the roadmap.
+- **Not a host.** SiteForge generates and pushes files; GitHub Pages (or a ZIP host of your choice) serves them.
+- **Not an unconstrained agent.** The model works inside a contract — allowed files, house rules, forced headers, audited output. That constraint is the product.
+- **Not OAuth.** "Connect GitHub" uses your own PAT because a static site cannot hide an OAuth client secret. True sign-in-with-GitHub needs a tiny serverless worker — on the roadmap, not faked.
 
 ## Roadmap
 
-- AI-generated copy from a one-line prompt (bring-your-own-key, local Ollama supported)
-- In-browser code editing with live re-audit on every keystroke
-- Multi-page sites (about/services/contact routes + sitemap expansion)
-- One-click deploy buttons (Netlify Drop / Vercel) with the headers already attached
-- Screenshot-verified visual regression per palette
+- AI copy suggestions from a photo or a one-line business description (no key needed to try templates)
+- True "Sign in with GitHub" via a small OAuth worker
+- Single-commit pushes via the Git Data API (today: one commit per file through the Contents API)
+- Multi-page sites (about/services/contact routes + expanded sitemap)
+- Screenshot-verified visual checks per palette
 
 ## Files
 
 ```
-index.html          Builder shell (brief rail + preview/code/audit stage)
-styles.css          Builder UI design system
-src/tokens.js       Palette & type token sets (DESIGN.md, codified)
-src/templates.js    Site generator: industries, sections, CSS, JS, file map
-src/security.js     CSP + header sets for Netlify (_headers) and Vercel
-src/audit.js        26-check site audit over the file map
-src/zip.js          Dependency-free stored-ZIP writer (CRC32)
-src/app.js          Builder UI wiring, persistence, export
-server.mjs          Zero-dependency local dev server
-test/engine.test.mjs  Generator/audit/security/zip tests (no network)
+index.html            Builder shell: sidebar projects, chat, preview/code/audit/history stage, settings + GitHub dialogs
+styles.css            Builder UI design system
+src/tokens.js         Palette & type token sets (DESIGN.md, codified)
+src/templates.js      Template generator: industries, sections, CSS, JS, file map
+src/instructions.js   House-rules system prompt + skills it distils (sent to your provider)
+src/providers.js      BYOK adapters: OpenAI / Anthropic / Gemini / Groq / OpenRouter / Ollama / custom
+src/llm.js            Model-reply parsing, file validation, guarded merge
+src/security.js       CSP + header sets for Netlify (_headers) and Vercel
+src/audit.js          26-check site audit over the file map
+src/versions.js       Local checkpoint snapshots (capped history)
+src/github.js         GitHub API: connect, create repo, push, commits, restore, Pages
+src/zip.js            Dependency-free stored-ZIP writer (CRC32)
+src/app.js            UI wiring: projects, chat, repair loop, editor, GitHub, export
+server.mjs            Zero-dependency local dev server
+test/                 44 tests over all of the above (mocked providers/APIs, no network)
 ```
 
 ## License
