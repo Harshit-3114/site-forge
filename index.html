@@ -89,6 +89,7 @@
       </span>
       <span class="vdiv" aria-hidden="true"></span>
       <button class="btn btn-ghost open-settings" type="button">AI settings</button>
+      <button class="btn btn-ghost btn-small" id="themeToggle" type="button" aria-pressed="false">Dark</button>
       <button class="btn btn-primary" id="exportBtn" type="button">Export .zip <span class="btn-arrow" aria-hidden="true">↗</span></button>
       <a class="btn btn-ghost" href="landing.html">Landing page</a>
       <a class="btn btn-ghost" href="https://github.com/Harshit-3114/site-forge" target="_blank" rel="noopener">GitHub</a>
@@ -110,27 +111,31 @@
         <p class="hint">Bring your own key (OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama…). Stored only in this browser, sent only to the provider you choose.</p>
       </section>
 
-      <section class="side-section">
-        <h2 class="side-h">GitHub</h2>
-        <p class="provider-status" id="githubStatus">GitHub not connected</p>
-        <button class="btn btn-ghost btn-small open-github" type="button">Connect GitHub</button>
-        <p class="hint">Version your site in a real repo: push, browse history, restore any commit, publish with Pages.</p>
-      </section>
+      <details class="side-details">
+        <summary class="side-h side-summary">GitHub</summary>
+        <div class="side-details-body">
+          <p class="provider-status" id="githubStatus">GitHub not connected</p>
+          <button class="btn btn-ghost btn-small open-github" type="button">Connect GitHub</button>
+          <p class="hint">Version your site in a real repo: push, browse history, restore any commit, publish with Pages.</p>
+        </div>
+      </details>
 
-      <section class="side-section">
-        <h2 class="side-h">Design DNA</h2>
-        <p class="hint hint-tight">Like a site? Paste its link — we extract its typography and colours into a palette you can build with.</p>
-        <label class="field">
-          <span>Website URL</span>
-          <input id="dnaUrl" type="url" placeholder="https://example.com" spellcheck="false">
-        </label>
-        <details class="dna-paste">
-          <summary>Paste page source instead (always works)</summary>
-          <textarea id="dnaPaste" rows="4" placeholder="View-source HTML or CSS…"></textarea>
-        </details>
-        <button class="btn btn-ghost btn-small" id="dnaImportBtn" type="button">Import style</button>
-        <p class="test-result" id="dnaStatus" role="status"></p>
-      </section>
+      <details class="side-details">
+        <summary class="side-h side-summary">Design DNA</summary>
+        <div class="side-details-body">
+          <p class="hint hint-tight">Like a site? Paste its link — we extract its typography and colours into a palette you can build with.</p>
+          <label class="field">
+            <span>Website URL</span>
+            <input id="dnaUrl" type="url" placeholder="https://example.com" spellcheck="false">
+          </label>
+          <details class="dna-paste">
+            <summary>Paste page source instead (always works)</summary>
+            <textarea id="dnaPaste" rows="4" placeholder="View-source HTML or CSS…"></textarea>
+          </details>
+          <button class="btn btn-ghost btn-small" id="dnaImportBtn" type="button">Import style</button>
+          <p class="test-result" id="dnaStatus" role="status"></p>
+        </div>
+      </details>
 
       <section class="side-section import-card" id="importCard">
         <h2 class="side-h">Import project</h2>
@@ -238,6 +243,7 @@
     <section class="stage" aria-label="Generated site">
       <div class="stage-toolbar">
         <div class="stage-tabs" role="tablist" aria-label="View">
+          <span id="tabIndicator" aria-hidden="true"></span>
           <button type="button" role="tab" aria-controls="pane-preview" data-view="preview" aria-pressed="true">Preview</button>
           <button type="button" role="tab" aria-controls="pane-code" data-view="code" aria-pressed="false">Code</button>
           <button type="button" role="tab" aria-controls="pane-audit" data-view="audit" aria-pressed="false">Audit</button>

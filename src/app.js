@@ -789,6 +789,13 @@ $('#newProjectBtn').addEventListener('click', () => {
 
 // ---------- preview chrome ----------
 const viewButtons = [...document.querySelectorAll('[data-view]')];
+function positionTabIndicator() {
+  const bar = $('#tabIndicator');
+  const active = viewButtons.find((b) => b.getAttribute('aria-selected') === 'true') ?? viewButtons[0];
+  if (!bar || !active) return;
+  bar.style.width = `${active.offsetWidth}px`;
+  bar.style.transform = `translateX(${active.offsetLeft}px)`;
+}
 function setView(view) {
   for (const btn of viewButtons) {
     btn.setAttribute('aria-pressed', String(btn.dataset.view === view));
@@ -798,13 +805,57 @@ function setView(view) {
     document.getElementById(`pane-${pane}`).hidden = pane !== view;
   }
   document.getElementById('deviceSeg').style.visibility = view === 'preview' ? 'visible' : 'hidden';
+  positionTabIndicator();
 }
 viewButtons.forEach((btn) => btn.addEventListener('click', () => setView(btn.dataset.view)));
+positionTabIndicator();
+document.querySelector('.stage-tabs')?.addEventListener('keydown', (e) => {
+  const idx = viewButtons.indexOf(document.activeElement);
+  if (idx === -1) return;
+  let next = null;
+  if (e.key === 'ArrowRight') next = viewButtons[(idx + 1) % viewButtons.length];
+  else if (e.key === 'ArrowLeft') next = viewButtons[(idx - 1 + viewButtons.length) % viewButtons.length];
+  else if (e.key === 'Home') next = viewButtons[0];
+  else if (e.key === 'End') next = viewButtons[viewButtons.length - 1];
+  if (next) {
+    e.preventDefault();
+    next.focus();
+    setView(next.dataset.view);
+  }
+});
+
+// Theme: light paper by default, graphite glass on request, persisted.
+const themeToggle = $('#themeToggle');
+function applyTheme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  themeToggle?.setAttribute('aria-pressed', String(dark));
+  if (themeToggle) themeToggle.textContent = dark ? 'Light' : 'Dark';
+}
+let savedTheme = null;
+try { savedTheme = localStorage.getItem('siteforge-theme'); } catch { /* private mode */ }
+applyTheme(savedTheme === 'dark');
+themeToggle?.addEventListener('click', () => {
+  const dark = document.documentElement.dataset.theme !== 'dark';
+  try { localStorage.setItem('siteforge-theme', dark ? 'dark' : 'light'); } catch { /* private mode */ }
+  applyTheme(dark);
+});
+
+// Composer grows with the text (to a cap), resets after send.
+const composerInput = $('#chat-input');
+composerInput?.addEventListener('input', () => {
+  composerInput.style.height = 'auto';
+  composerInput.style.height = `${Math.min(composerInput.scrollHeight, 140)}px`;
+});
+$('#chatForm')?.addEventListener('submit', () => {
+  requestAnimationFrame(() => { if (composerInput) composerInput.style.height = ''; });
+});
 
 $('#sidebarToggle')?.addEventListener('click', () => {
   const layout = $('.layout3');
   const collapsed = layout?.classList.toggle('sidebar-collapsed');
   $('#sidebarToggle')?.setAttribute('aria-expanded', String(!collapsed));
+  const sidebar = $('.sidebar');
+  if (sidebar) sidebar.inert = collapsed;
   requestAnimationFrame(updateMeasureReadout);
 });
 
@@ -873,6 +924,7 @@ document.addEventListener('pointerdown', (e) => {
 });
 
 window.addEventListener('resize', () => {
+  positionTabIndicator();
   clearTimeout(measureTimer);
   measureTimer = setTimeout(updateMeasureReadout, 120);
 });
