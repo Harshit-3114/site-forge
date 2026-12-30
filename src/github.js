@@ -100,8 +100,11 @@ export function ghPutFile(token, owner, repo, path, content, message, sha, branc
  */
 export async function ghPushFiles(token, owner, repo, files, message, branch = 'main', fetchImpl = fetch) {
   const pushed = [];
-  for (const path of PUSH_ORDER) {
-    if (files[path] === undefined) continue;
+  const ordered = [
+    ...PUSH_ORDER.filter((p) => files[p] !== undefined),
+    ...Object.keys(files).filter((p) => !PUSH_ORDER.includes(p)).sort(),
+  ];
+  for (const path of ordered) {
     const sha = await ghGetSha(token, owner, repo, path, branch, fetchImpl);
     await ghPutFile(token, owner, repo, path, files[path], `${message} (${path})`, sha, branch, fetchImpl);
     pushed.push(path);

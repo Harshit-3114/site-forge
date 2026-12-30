@@ -66,10 +66,10 @@ test('ghPushFiles creates files with base64 content, one call per file in order'
     puts.push({ url, body: JSON.parse(init.body) });
     return jsonRes({ content: { path: 'x' } });
   };
-  const files = { 'styles.css': 'body{}', 'index.html': '<p>héllo — ✓</p>', 'script.js': '1;' };
+  const files = { 'styles.css': 'body{}', 'index.html': '<p>héllo — ✓</p>', 'script.js': '1;', 'server/package.json': '{}' };
   const pushed = await ghPushFiles('tok', 'me', 'repo', files, 'SiteForge update', 'main', fetchImpl);
-  assert.deepEqual(pushed, ['index.html', 'styles.css', 'script.js']);
-  assert.equal(puts.length, 3);
+  assert.deepEqual(pushed, ['index.html', 'styles.css', 'script.js', 'server/package.json']);
+  assert.equal(puts.length, 4);
   const indexPut = puts[0];
   assert.ok(indexPut.url.includes('/repos/me/repo/contents/index.html'));
   assert.equal(indexPut.body.branch, 'main');

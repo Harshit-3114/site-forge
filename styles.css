@@ -348,6 +348,40 @@ body {
 .check-row-label { display: flex; align-items: center; gap: .55rem; font-size: .9rem; cursor: pointer; margin-bottom: .9rem; }
 .check-row-label input { accent-color: var(--accent); width: 1.05rem; height: 1.05rem; }
 
+/* design DNA, import, editor diagnostics, hosting, settings sections */
+.dna-paste summary { cursor: pointer; font-size: .85rem; color: var(--muted); margin: .45rem 0; }
+.dna-paste textarea {
+  width: 100%; padding: .6rem .7rem; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); font: inherit; font-size: .82rem; resize: vertical; margin-bottom: .5rem;
+}
+.import-card.drag-over { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.file-tree-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: .78rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 700; margin-bottom: .5rem;
+}
+.file-tree-list { display: flex; flex-direction: column; gap: .3rem; }
+.new-file-row { display: flex; gap: .4rem; margin-bottom: .6rem; }
+.new-file-row input {
+  flex: 1; min-width: 0; padding: .5rem .6rem; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel-2); color: var(--ink); font: inherit; font-size: .88rem;
+}
+.editor-diagnostics {
+  padding: .5rem 1rem; font-size: .82rem; font-weight: 600;
+  border-bottom: 1px solid var(--line); background: var(--panel);
+}
+.editor-diagnostics.ok { color: var(--good); }
+.editor-diagnostics.bad { color: var(--bad); }
+.hosting-row { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; margin-top: .8rem; }
+.hosting-row .field { margin: 0; }
+.settings-section { margin-top: 1.3rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.settings-section h3 { margin: 0 0 .4rem; font-size: 1rem; }
+.inline-form { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .7rem; }
+.inline-form input {
+  flex: 1; min-width: 150px; padding: .55rem .7rem; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font: inherit; font-size: .92rem;
+}
+.mcp-row, .skill-row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+
 /* responsive */
 @media (max-width: 1250px) {
   .layout3 { grid-template-columns: 250px minmax(0, 1fr) minmax(0, 1fr); }

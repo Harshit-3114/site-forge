@@ -23,8 +23,10 @@ Local-first and dependency-free. Your briefs, projects, chats and keys live in `
 
 ```bash
 npm run dev     # http://localhost:4173
-npm test        # 44 tests: generator, audit, AI adapters, GitHub client, ZIP writer
+npm test        # 81 tests: generator, audit, AI adapters, GitHub client, backends, importer, hosting, skills, MCP
 ```
+
+Windows: double-click **`start.bat`** — it checks for Node, opens the builder in your browser, and starts the dev server.
 
 ## How it works
 
@@ -35,6 +37,31 @@ npm test        # 44 tests: generator, audit, AI adapters, GitHub client, ZIP wr
 5. **Export** — a real `.zip` (hand-rolled stored-entry writer, no dependencies) ready to drop on Netlify, Vercel, or any static host.
 
 Every generated site ships a launch checklist: replace `example.com`, wire the contact form to your endpoint (the honeypot stays), swap gallery tiles for real photos with width/height attributes.
+
+## Full-stack sites (optional backend + database)
+
+Some sites need more than pages — accounts, bookings, orders, posts. SiteForge **judges** this (`src/stackAdvisor.js`): from your chat words or the explicit "Site data needs" choice it picks a backend and database, explains why, and generates the server beside the frontend:
+
+| Judged need | Backend | Database | Why |
+|---|---|---|---|
+| Pages only | — | — | Static is fastest and safest when nothing needs storing |
+| Bookings / messages | Express | SQLite | Single-node, low-write, zero-config — one file, no DB server |
+| Accounts / shop / orders | Express | PostgreSQL | Multi-user, transactional integrity, safe concurrent writes |
+| Blog / CMS content | Express | MongoDB | Document-shaped, variable fields |
+| AI / data-heavy briefs | FastAPI | PostgreSQL / SQLite | Pairs with the Python data ecosystem |
+
+Every generated backend ships the hardening, not as advice but as code: **Argon2id password hashing** (never plaintext or fast hashes), JWT sessions in **httpOnly cookies**, **parameterized queries only**, secrets from environment variables **server-side only** (`server/.env` is gitignored; only `.env.example` placeholders are generated), rate-limited auth endpoints, generic login errors, CORS allowlist, capped JSON bodies, and a schema/init script (`npm run db:init`). The AI-path guardrails apply equally: if a model returns only frontend files for a backend-grade brief, the builder adds the template backend automatically.
+
+Setup for a generated site is in its `server/README.md`: install deps, copy `.env.example` to `.env`, set `JWT_SECRET` (`openssl rand -hex 32`) and the database URL, init, start.
+
+## Import, design DNA, editor and extensions
+
+- **Design DNA** — paste a link (best-effort) or page source from a site you like: typography and colours are extracted into a palette that becomes a first-class choice in the swatches, applied to the next generation. (Browser CORS blocks many direct fetches; the paste-source path always works.)
+- **Import existing projects** — drop in a ZIP of a site, loose HTML/CSS/JS, a Markdown brief, or a Word/PDF brochure (`.docx` and text PDFs are parsed in-browser). Business name, tagline, description, email and city are extracted into the brief; code files are kept and hardened; DNA is applied when colours are found; the stack is judged from the content.
+- **Editor with compiler checks** — Edit any file with live diagnostics: JS parse errors, CSS brace balance, JSON positions, HTML tag matching, all with line numbers. Saving broken code is blocked with the reason shown. Create and delete files from the tree (secrets files like `.env` are refused).
+- **CI/CD + hosting by budget** — History tab: pick a monthly budget and traffic, get service recommendations (Cloudflare Pages, Fly.io, Render, Neon…), a generated `.github/workflows/deploy.yml`, and a `HOSTING.md` runbook with secrets checklist and launch steps.
+- **Skills from GitHub** — paste a repo or `SKILL.md` URL in AI settings; its instructions join the system prompt for every generation. Managed locally, removable anytime.
+- **MCP connectors** — register MCP endpoints and Test them (initialize handshake + tools/list) from the browser. Full tool execution needs a server-side bridge (many MCP servers block browser CORS) — the registry and diagnostics are honest about reachability instead of pretending.
 
 ## Bring your own key
 
@@ -78,7 +105,17 @@ src/security.js       CSP + header sets for Netlify (_headers) and Vercel
 src/audit.js          26-check site audit over the file map
 src/versions.js       Local checkpoint snapshots (capped history)
 src/github.js         GitHub API: connect, create repo, push, commits, restore, Pages
+src/stackAdvisor.js   Judges backend + database from the brief, with reasons
+src/backend.js        Generated Express/FastAPI servers: Argon2id auth, JWT cookies, parameterized data layer
+src/styleExtract.js   Design DNA: colours + typography from a URL or pasted source
+src/briefExtract.js   Business brief extraction from documents and pages
+src/importer.js       ZIP/DOCX/PDF/document import (in-browser parsing)
+src/validate.js       Compiler diagnostics: JS/CSS/JSON/HTML syntax with line numbers
+src/hosting.js        Budget-based hosting advice + deploy workflow + HOSTING.md runbook
+src/skills.js         GitHub SKILL.md fetching/parsing for prompt extension
+src/mcp.js            MCP connector handshake test (initialize + tools/list)
 src/zip.js            Dependency-free stored-ZIP writer (CRC32)
+start.bat             Windows launcher (checks Node, opens the builder)
 src/app.js            UI wiring: projects, chat, repair loop, editor, GitHub, export
 server.mjs            Zero-dependency local dev server
 test/                 44 tests over all of the above (mocked providers/APIs, no network)

@@ -24,7 +24,8 @@ OUTPUT CONTRACT — strict:
 - Shape: {"summary": "...", "files": {"index.html": "...", "styles.css": "..."}}
 - "summary": 1-3 sentences on what you built or changed, plus anything the user must still supply (real photos, their domain, a form endpoint).
 - "files": the FULL contents of every changed file. Unchanged files are kept automatically. On a first build include at least index.html, styles.css and script.js.
-- Allowed paths only: index.html, styles.css, script.js, sitemap.xml, robots.txt, README.md.
+- Allowed paths only: index.html, styles.css, script.js, sitemap.xml, robots.txt, README.md, HOSTING.md, .github/workflows/*.yml, and server/** backend files (server/src/*.js, server/app/*.py, server/package.json, server/requirements.txt, server/schema.sql, server/.env.example, server/.gitignore, server/README.md) when a backend is requested.
+- NEVER emit server/.env or any real secret. Only server/.env.example with placeholder names.
 - Never emit _headers or vercel.json. The builder injects canonical security headers itself; if you try, they are overwritten.
 
 DESIGN RULES (house style — non-negotiable):
@@ -54,13 +55,27 @@ SEO RULES:
 JAVASCRIPT RULES:
 - Tiny progressive enhancement only: footer year, mobile nav toggle with aria-expanded, reveal observer, contact-form handler that checks the honeypot field before "sending". The page must make sense with JavaScript disabled.
 
+BACKEND RULES (when the site needs accounts, bookings, orders or stored content — judge from the brief; static is correct when none apply):
+- Stack judgement: PostgreSQL for multi-user transactional data (auth, commerce); SQLite for single-node low-write sites (local bookings/messages); MongoDB documents for variable-shaped content (blog/CMS) on Node. Backend: Node/Express by default, Python/FastAPI for AI/data-heavy briefs. State your judgement and reasons in "summary".
+- Passwords: hash with Argon2id (argon2 / pwdlib) — never plaintext, never MD5/SHA-1/SHA-256. Minimum 10 characters. Login failures return one generic message.
+- Sessions: JWT in an httpOnly, SameSite=Lax cookie (Secure in production), 7-day expiry. Secrets (JWT_SECRET, DATABASE_URL) come from environment variables on the server only — never in client code, never in the repository. Only emit server/.env.example with placeholders.
+- Data: parameterized queries ONLY (bound parameters, prepared statements, ORM binds) — string-built SQL is a firing offence. Validate and length-cap every input server-side again (client validation is UX, not security).
+- Hardening: helmet/security headers, explicit CORS allowlist (never * with credentials), JSON body size caps, rate limiting on auth endpoints, generic 500s to clients (details in server logs only), honeypot field check on public write endpoints.
+- Database: include a schema/init script (schema.sql or indexes) and seed-free start; least-privilege connection string in .env.example comments.
+
 When editing an existing site: preserve its content, copy and structure unless the user asked to change them; return only the changed files, in full.
 
 The builder injects these security guarantees itself: ${SECURITY_NOTES.join(' ')}`;
 
 /** Full prompt as sent to a provider for one turn, with project context. */
-export function buildSystemPrompt({ facts = '', currentFiles = null } = {}) {
+export function buildSystemPrompt({ facts = '', currentFiles = null, extraSkills = [] } = {}) {
   const parts = [SITEFORGE_SYSTEM_PROMPT];
+  if (extraSkills?.length) {
+    const skillsText = extraSkills
+      .map((s) => `### Skill: ${s.name}${s.description ? ` — ${s.description}` : ''} (from ${s.sourceUrl || 'GitHub'})\n${String(s.content || '').slice(0, 6000)}`)
+      .join('\n\n');
+    parts.push(`\nEXTRA SKILLS INSTALLED BY THE USER FROM GITHUB — follow them where they do not conflict with the rules above:\n\n${skillsText}`);
+  }
   if (facts.trim()) parts.push(`\nKNOWN FACTS FROM THE BRIEF (treat as true, do not contradict):\n${facts.trim()}`);
   if (currentFiles && Object.keys(currentFiles).length) {
     const dump = Object.entries(currentFiles)

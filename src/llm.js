@@ -14,6 +14,7 @@ export const ALLOWED_FILES = [
   'sitemap.xml',
   'robots.txt',
   'README.md',
+  'HOSTING.md',
 ];
 const ALLOWED = new Set(ALLOWED_FILES);
 
@@ -52,7 +53,31 @@ export function validateFiles(input) {
   }
   for (const [rawPath, content] of Object.entries(input)) {
     const path = String(rawPath).replace(/^\.\//, '').replace(/^\//, '');
-    if (path.includes('..') || path.includes('/') || path.includes('\\')) {
+    if (path === 'server/.env' || path === '.env') {
+      errors.push(`rejected "${rawPath}" (secrets files are never accepted from model output)`);
+      continue;
+    }
+    if (path.startsWith('server/')) {
+      const rest = path.slice('server/'.length);
+      const okExt = /\.(js|mjs|json|sql|py|txt|md)$/.test(path) || rest === '.env.example' || rest === '.gitignore';
+      if (!rest || rest.includes('..') || rest.includes('\\') || !okExt) {
+        errors.push(`rejected "${rawPath}" (unsafe server path)`);
+        continue;
+      }
+      if (typeof content !== 'string' || !content.trim()) {
+        errors.push(`dropped "${path}" (empty or not text)`);
+        continue;
+      }
+      files[path] = content;
+      continue;
+    } else if (path.startsWith('.github/workflows/') && /\.(yml|yaml)$/.test(path) && !path.includes('..')) {
+      if (typeof content !== 'string' || !content.trim()) {
+        errors.push(`dropped "${path}" (empty or not text)`);
+        continue;
+      }
+      files[path] = content;
+      continue;
+    } else if (path.includes('..') || path.includes('/') || path.includes('\\')) {
       errors.push(`rejected "${rawPath}" (paths must be plain file names)`);
       continue;
     }

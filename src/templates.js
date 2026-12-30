@@ -9,6 +9,8 @@
 // vercel.json, sitemap.xml, robots.txt, README.md.
 import { PALETTES, rootTokens } from './tokens.js';
 import { netlifyHeadersFile, vercelHeadersFile, SECURITY_NOTES } from './security.js';
+import { adviseStack, adviceSummary } from './stackAdvisor.js';
+import { backendFiles } from './backend.js';
 
 export function esc(value) {
   return String(value ?? '')
@@ -356,7 +358,59 @@ details p { color: var(--muted); margin-bottom: 0; }
 `;
 }
 
-function siteScript() {
+function siteScript(advice = {}) {
+  const contactSubmit = advice.needsBackend ? `
+      if (!form.checkValidity()) { form.reportValidity(); return; }
+      var data = {};
+      new FormData(form).forEach(function (value, key) { data[key] = value; });
+      fetch('/api/${advice.resource}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(data)
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (payload) {
+          if (!res.ok) throw new Error(payload.error || 'Could not send. Please try again.');
+          if (status) status.textContent = 'Thanks — we have received it.';
+          form.reset();
+        });
+      }).catch(function (err) {
+        if (status) status.textContent = err.message;
+      });
+` : `
+      if (!form.checkValidity()) { form.reportValidity(); return; }
+      // TODO: point this at your form endpoint (Web3Forms, Formspree,
+      // or your own API) and POST the FormData there.
+      if (status) status.textContent = 'Thanks — we will reply within one business day.';
+      form.reset();
+`;
+  const authHandler = advice.auth ? `
+  // Sign-in / registration against the generated API (httpOnly cookie).
+  document.querySelectorAll('[data-auth-form]').forEach(function (f) {
+    f.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (!f.checkValidity()) { f.reportValidity(); return; }
+      var mode = f.getAttribute('data-auth-form');
+      var status = f.querySelector('[data-auth-status]');
+      var data = {};
+      new FormData(f).forEach(function (value, key) { data[key] = value; });
+      fetch('/api/auth/' + mode, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(data)
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (payload) {
+          if (!res.ok) throw new Error(payload.error || 'Something went wrong.');
+          if (status) status.textContent = mode === 'login' ? 'Signed in — welcome back.' : 'Account created — welcome.';
+          f.reset();
+        });
+      }).catch(function (err) {
+        if (status) status.textContent = err.message;
+      });
+    });
+  });
+` : '';
   return `// Generated for this site. Deliberately tiny: no dependencies, no tracking.
 (function () {
   'use strict';
@@ -412,14 +466,10 @@ function siteScript() {
         form.reset();
         return;
       }
-      if (!form.checkValidity()) { form.reportValidity(); return; }
-      // TODO: point this at your form endpoint (Web3Forms, Formspree,
-      // or your own API) and POST the FormData there.
-      if (status) status.textContent = 'Thanks — we will reply within one business day.';
-      form.reset();
-    });
+      ${contactSubmit}    });
   }
-})();
+
+${authHandler}})();
 `;
 }
 
@@ -464,7 +514,7 @@ function sectionHead(id, title, blurbText) {
  */
 export function buildSite(brief = {}) {
   const industry = INDUSTRIES[brief.industry] ?? INDUSTRIES.local;
-  const palette = PALETTES[brief.paletteId] ?? PALETTES.industrial;
+  const palette = brief.palette ?? PALETTES[brief.paletteId] ?? PALETTES.industrial;
   const sections = { ...DEFAULT_SECTIONS, ...(brief.sections ?? {}) };
   const name = (brief.businessName || 'Your Business').trim();
   const city = (brief.city || '').trim();
@@ -475,6 +525,11 @@ export function buildSite(brief = {}) {
     description = `${description} ${name} serves ${city || 'local'} customers with reliable, fairly priced work and honest advice.`;
   }
   description = trimText(description, 160);
+  const advice = adviseStack({
+    text: `${name} ${tagline} ${description}`,
+    dataNeeds: brief.dataNeeds,
+    industry: brief.industry,
+  });
 
   const rng = seededRng(`${name}|${brief.industry ?? 'local'}|${brief.seed ?? 1}`);
   const services = industry.services;
@@ -489,6 +544,7 @@ export function buildSite(brief = {}) {
     ...(sections.testimonials ? [['#reviews', industry.testimonialsTitle]] : []),
     ...(sections.pricing ? [['#pricing', industry.pricingTitle]] : []),
     ...(sections.faq ? [['#faq', industry.faqTitle]] : []),
+    ...(advice.auth ? [['#account', 'Account']] : []),
     ...(sections.contact ? [['#contact', 'Contact']] : []),
   ];
 
@@ -560,6 +616,45 @@ ${industry.faqs.map((f) => `        <details class="reveal">
           <summary>${esc(f.q)}</summary>
           <p>${esc(f.a)}</p>
         </details>`).join('\n')}
+      </div>
+    </div>
+  </section>` : '';
+
+  const accountHtml = advice.auth ? `
+  <section class="section" id="account" aria-labelledby="account-title">
+    <div class="container">
+${sectionHead('account', 'Your account', 'Sign in or create an account. Passwords are hashed server-side — never stored in plain text.')}
+      <div class="form-wrap">
+        <form class="form reveal" data-auth-form="login" action="/api/auth/login" method="post">
+          <h3>Sign in</h3>
+          <div class="field">
+            <label for="a-email">Email</label>
+            <input id="a-email" name="email" type="email" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="a-password">Password</label>
+            <input id="a-password" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <button class="btn btn-primary" type="submit">Sign in</button>
+          <p class="form-status" data-auth-status role="status"></p>
+        </form>
+        <form class="form reveal" data-auth-form="register" action="/api/auth/register" method="post">
+          <h3>Create account</h3>
+          <div class="field">
+            <label for="r-name">Name</label>
+            <input id="r-name" name="name" type="text" autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="r-email">Email</label>
+            <input id="r-email" name="email" type="email" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="r-password">Password <span class="hint-inline">(10+ characters)</span></label>
+            <input id="r-password" name="password" type="password" autocomplete="new-password" minlength="10" required>
+          </div>
+          <button class="btn btn-ghost" type="submit">Create account</button>
+          <p class="form-status" data-auth-status role="status"></p>
+        </form>
       </div>
     </div>
   </section>` : '';
@@ -646,6 +741,7 @@ ${galleryHtml}
 ${testimonialsHtml}
 ${pricingHtml}
 ${faqHtml}
+${accountHtml}
 ${contactHtml}
   </main>
   <footer class="site-footer">
@@ -661,6 +757,14 @@ ${contactHtml}
 </body>
 </html>
 `;
+
+  const backendReadmeSection = advice.needsBackend ? `
+## Backend & database (included)
+
+${adviceSummary(advice)}
+
+Setup: see \`server/README.md\` — copy \`server/.env.example\` to \`server/.env\`, set a long random \`JWT_SECRET\` (\`openssl rand -hex 32\`) and your database connection string, install dependencies, initialise the database, start the API. Secrets stay server-side; \`.env\` is gitignored. Passwords are hashed with Argon2id; sessions are httpOnly cookies; every query is parameterized.
+` : '';
 
   const siteReadme = `# ${name} — website
 
@@ -682,12 +786,12 @@ Generated with [SiteForge](https://github.com/Harshit-3114/site-forge). Edit \`i
 ## Security posture baked in
 
 ${SECURITY_NOTES.map((n) => `- ${n}`).join('\n')}
-`;
+${backendReadmeSection}`;
 
-  return {
+  const files = {
     'index.html': indexHtml,
     'styles.css': cssFor(palette),
-    'script.js': siteScript(),
+    'script.js': siteScript(advice),
     '_headers': netlifyHeadersFile(),
     'vercel.json': vercelHeadersFile(),
     'sitemap.xml': `<?xml version="1.0" encoding="UTF-8"?>
@@ -706,6 +810,12 @@ Sitemap: https://example.com/sitemap.xml
 `,
     'README.md': siteReadme,
   };
+
+  if (advice.needsBackend) {
+    Object.assign(files, backendFiles(advice));
+    files['.gitignore'] = 'node_modules/\n.env\n*.db\n__pycache__/\n.venv/\n';
+  }
+  return files;
 }
 
 /** Inline CSS/JS into the HTML so the builder can preview via srcdoc. */

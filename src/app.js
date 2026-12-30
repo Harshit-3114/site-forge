@@ -16,6 +16,14 @@ import { auditSite } from './audit.js';
 import { createZip } from './zip.js';
 import { chatComplete, PROVIDERS } from './providers.js';
 import { parseModelReply, mergeGenerated } from './llm.js';
+import { adviseStack, adviceSummary } from './stackAdvisor.js';
+import { buildImportedPalette, hostFromUrl } from './styleExtract.js';
+import { extractBriefFromText } from './briefExtract.js';
+import { importEntries } from './importer.js';
+import { validateFile, validateProject } from './validate.js';
+import { adviseHosting, deployWorkflow, hostingPlanMd } from './hosting.js';
+import { fetchSkill } from './skills.js';
+import { testConnector, describeConnectorResult } from './mcp.js';
 import { addSnapshot, cloneFiles } from './versions.js';
 import {
   ghGetUser, ghCreateRepo, ghGetSha, ghPushFiles, ghListCommits, ghFilesAtRef, ghEnablePages, pagesUrl,
@@ -82,19 +90,29 @@ function updateProviderStatus() {
 }
 
 // ---------- palette swatches ----------
-const swatchWrap = $('#paletteSwatches');
-for (const [id, palette] of Object.entries(PALETTES)) {
-  const label = document.createElement('label');
-  label.className = 'swatch';
-  const dots = [palette.bg, palette.accent, palette.accent2, palette.surface]
-    .map((c) => `<i style="background:${c}"></i>`)
-    .join('');
-  label.innerHTML = `
-    <input type="radio" name="palette" value="${id}" ${id === 'industrial' ? 'checked' : ''}>
-    <span class="swatch-dots" aria-hidden="true">${dots}</span>
-    <span class="swatch-name">${palette.label}</span>`;
-  swatchWrap.appendChild(label);
+const CUSTOM_PALETTES_KEY = 'siteforge-palettes-v1';
+let customPalettes = loadJson(CUSTOM_PALETTES_KEY, {});
+function saveCustomPalettes() {
+  saveJson(CUSTOM_PALETTES_KEY, customPalettes);
 }
+
+function buildSwatches() {
+  const wrap = $('#paletteSwatches');
+  wrap.replaceChildren();
+  for (const [id, palette] of Object.entries({ ...PALETTES, ...customPalettes })) {
+    const label = document.createElement('label');
+    label.className = 'swatch';
+    const dots = [palette.bg, palette.accent, palette.accent2, palette.surface]
+      .map((c) => `<i style="background:${c}"></i>`)
+      .join('');
+    label.innerHTML = `
+      <input type="radio" name="palette" value="${id}" ${id === 'industrial' ? 'checked' : ''}>
+      <span class="swatch-dots" aria-hidden="true">${dots}</span>
+      <span class="swatch-name">${palette.label}</span>`;
+    wrap.appendChild(label);
+  }
+}
+buildSwatches();
 
 // ---------- brief form ----------
 const PRESETS = {
@@ -159,6 +177,7 @@ function applyBrief(brief = {}) {
   set('f-city', brief.city);
   set('f-email', brief.email);
   set('f-industry', brief.industry);
+  set('f-dataNeeds', brief.dataNeeds);
   if (brief.paletteId) {
     const radio = form.querySelector(`input[name="palette"][value="${brief.paletteId}"]`);
     if (radio) radio.checked = true;
@@ -175,16 +194,20 @@ function readBriefForm() {
   for (const key of ['services', 'gallery', 'testimonials', 'pricing', 'faq', 'contact']) {
     sections[key] = Boolean(form.querySelector(`input[name="sec-${key}"]`)?.checked);
   }
-  return {
+  const paletteId = form.querySelector('input[name="palette"]:checked')?.value ?? 'industrial';
+  const brief = {
     businessName: get('f-name'),
     tagline: get('f-tagline'),
     description: get('f-description'),
     city: get('f-city'),
     email: get('f-email'),
     industry: get('f-industry') || 'local',
-    paletteId: form.querySelector('input[name="palette"]:checked')?.value ?? 'industrial',
+    dataNeeds: get('f-dataNeeds') || 'auto',
+    paletteId,
     sections,
   };
+  if (customPalettes[paletteId]) brief.palette = customPalettes[paletteId];
+  return brief;
 }
 
 /** Small keyword heuristic so template fallback reacts to the prompt. */
@@ -334,6 +357,8 @@ function renderCode() {
   editBtn.hidden = false;
   saveEditBtn.hidden = true;
   cancelEditBtn.hidden = true;
+  $('#deleteFileBtn').hidden = currentFile === 'index.html';
+  renderDiagnostics();
 }
 
 function renderAudit(audit) {
@@ -492,6 +517,12 @@ function generateFromTemplate({ userText = null, note = null } = {}) {
   let brief = readBriefForm();
   if (userText) {
     brief = briefFromText(userText, brief);
+    const textAdvice = adviseStack({ text: userText, dataNeeds: 'auto', industry: brief.industry });
+    if (textAdvice.needsBackend && brief.dataNeeds === 'auto') {
+      brief.dataNeeds = textAdvice.auth && textAdvice.commerce ? 'commerce'
+        : textAdvice.auth ? 'accounts'
+        : textAdvice.resource === 'posts' ? 'content' : 'bookings';
+    }
     applyBrief(brief);
   }
   project.files = buildSite({ ...brief, seed: project.seed ?? 1 });
@@ -524,6 +555,12 @@ function factsFromBrief() {
   if (b.city) lines.push(`City: ${b.city}`);
   if (b.email) lines.push(`Contact email: ${b.email}`);
   if (b.industry) lines.push(`Template preference: ${b.industry}`);
+  const advice = adviseStack({
+    text: `${b.businessName} ${b.tagline} ${b.description}`,
+    dataNeeds: b.dataNeeds,
+    industry: b.industry,
+  });
+  lines.push(`Stack judgement: ${adviceSummary(advice)}`);
   return lines.join('\n');
 }
 
@@ -536,10 +573,11 @@ function setBusy(busy) {
   typingEl.hidden = !busy;
 }
 
-async function callModel(project) {
+async function callModel(project, advice) {
   const system = buildSystemPrompt({
-    facts: factsFromBrief(),
+    facts: `${factsFromBrief()}${advice ? `\nStack judgement for this request: ${adviceSummary(advice)}` : ''}`,
     currentFiles: project.touchedByAi ? project.files : null,
+    extraSkills: installedSkills,
   });
   return chatComplete({
     providerId: settings.providerId,
@@ -567,14 +605,36 @@ async function sendChat(rawText) {
     return;
   }
 
+  const advice = adviseStack({
+    text: `${text} ${factsFromBrief()}`,
+    dataNeeds: readBriefForm().dataNeeds,
+    industry: readBriefForm().industry,
+  });
   abortController = new AbortController();
   setBusy(true);
   try {
-    const reply = await callModel(project);
+    const reply = await callModel(project, advice);
     const parsed = parseModelReply(reply);
     project.files = mergeGenerated(project.files, parsed.files);
     project.touchedByAi = true;
     snapshot(project, 'AI generation');
+    // If the judgement says this site needs a backend but the model
+    // only returned frontend files, add the template backend so the
+    // site is complete either way.
+    if (advice.needsBackend && !Object.keys(project.files).some((k) => k.startsWith('server/'))) {
+      const adviceOverride = advice.commerce ? 'commerce'
+        : advice.auth ? 'accounts'
+        : advice.resource === 'posts' ? 'content' : 'bookings';
+      const tpl = buildSite({ ...readBriefForm(), dataNeeds: adviceOverride, seed: project.seed ?? 1 });
+      const backendOnly = Object.fromEntries(
+        Object.entries(tpl).filter(([k]) => k.startsWith('server/') || k === '.gitignore'),
+      );
+      if (Object.keys(backendOnly).length) {
+        project.files = mergeGenerated(project.files, backendOnly);
+        snapshot(project, 'Template backend added');
+        pushMsg(project, 'system', `Added the template backend (${advice.backend === 'fastapi' ? 'FastAPI' : 'Express'} + ${advice.database}) from the stack judgement — see server/README.md in the Code tab.`, null);
+      }
+    }
     if (parsed.files['index.html']) {
       const titleMatch = /<title>([^<]+)<\/title>/i.exec(project.files['index.html']);
       if (titleMatch) project.name = titleMatch[1].split('—')[0].trim() || project.name;
@@ -598,7 +658,7 @@ async function sendChat(rawText) {
           apiKey: settings.apiKey,
           model: settings.model,
           baseUrl: settings.baseUrl,
-          system: buildSystemPrompt({ facts: factsFromBrief(), currentFiles: project.files }),
+          system: buildSystemPrompt({ facts: `${factsFromBrief()}\nStack judgement: ${adviceSummary(advice)}`, currentFiles: project.files, extraSkills: installedSkills }),
           messages: [
             ...historyForModel(project),
             {
@@ -1113,12 +1173,398 @@ saveEditBtn.addEventListener('click', () => {
     codeEditor.focus();
     return;
   }
+  const check = validateFile(currentFile, codeEditor.value);
+  if (!check.ok) {
+    renderDiagnostics();
+    codeEditor.focus();
+    return;
+  }
   project.files = { ...(project.files ?? {}), [currentFile]: codeEditor.value };
   snapshot(project, `Edited ${currentFile}`);
   touch(project);
   saveProjects();
   renderAll();
 });
+
+// ---------- diagnostics, file creation, DNA + project import, hosting, skills, MCP ----------
+function renderDiagnostics() {
+  const el = $('#editorDiagnostics');
+  if (!el) return;
+  const project = activeProject();
+  const editing = !codeEditor.hidden;
+  const currentCheck = validateFile(currentFile, editing ? codeEditor.value : (project.files?.[currentFile] ?? ''));
+  const failures = validateProject(project.files ?? {}).filter((r) => !r.ok);
+  const audit = auditSite(project.files ?? {});
+  const bad = !currentCheck.ok || failures.length > 0;
+  el.className = `editor-diagnostics ${bad ? 'bad' : 'ok'}`;
+  if (!currentCheck.ok) {
+    el.textContent = `✗ ${currentFile}${currentCheck.line ? ` line ${currentCheck.line}` : ''}: ${currentCheck.error} — fix before saving.`;
+  } else if (failures.length) {
+    el.textContent = `✗ ${failures.length} file(s) with syntax errors: ${failures.map((f) => f.file).join(', ')}. Audit ${audit.score}/100 — open a broken file to see its error.`;
+  } else {
+    el.textContent = `✓ Syntax OK · Audit ${audit.score}/100${currentCheck.note ? ` · ${currentCheck.note}` : ''}`;
+  }
+}
+
+let diagTimer = null;
+codeEditor.addEventListener('input', () => {
+  clearTimeout(diagTimer);
+  diagTimer = setTimeout(renderDiagnostics, 250);
+});
+
+// ---- create / delete files ----
+const FILE_STUBS = {
+  '.html': '<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <title>New page</title>\n</head>\n<body>\n\n</body>\n</html>\n',
+  '.css': '/* New stylesheet */\n',
+  '.js': '// New script\n',
+  '.json': '{}\n',
+  '.md': '# New document\n',
+  '.txt': '',
+  '.py': '# New module\n',
+  '.sql': '-- New SQL\n',
+  '.yml': '# New YAML\n',
+  '.yaml': '# New YAML\n',
+  '.toml': '# New TOML\n',
+};
+
+function createFileFromInput() {
+  const project = activeProject();
+  const input = $('#newFileName');
+  const name = input.value.trim();
+  const diag = $('#editorDiagnostics');
+  const fail = (msg) => {
+    diag.className = 'editor-diagnostics bad';
+    diag.textContent = `✗ ${msg}`;
+    input.focus();
+  };
+  if (!name || /[/\\]/.test(name) || name.includes('..')) return fail('File name must be a plain name like notes.txt (no folders).');
+  if (name === '.env') return fail('Refusing to create a .env file — secrets belong in server/.env on the server, created by hand there.');
+  const ext = name.includes('.') ? name.slice(name.lastIndexOf('.')).toLowerCase() : '';
+  const special = name === '.gitignore' || name === '.env.example';
+  if (!special && !FILE_STUBS[ext]) return fail(`Unsupported extension "${ext || '(none)'}" — use .html .css .js .json .md .txt .py .sql .yml .yaml .toml.`);
+  if ((project.files ?? {})[name] !== undefined) return fail(`“${name}” already exists in this project.`);
+  project.files = { ...(project.files ?? {}), [name]: special ? '' : (FILE_STUBS[ext] ?? '') };
+  snapshot(project, `Created ${name}`);
+  currentFile = name;
+  $('#newFileRow').hidden = true;
+  saveProjects();
+  renderAll();
+}
+$('#newFileBtn').addEventListener('click', () => {
+  $('#newFileRow').hidden = false;
+  $('#newFileName').value = '';
+  $('#newFileName').focus();
+});
+$('#cancelNewFileBtn').addEventListener('click', () => {
+  $('#newFileRow').hidden = true;
+});
+$('#createFileBtn').addEventListener('click', createFileFromInput);
+$('#newFileName').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') createFileFromInput();
+});
+
+$('#deleteFileBtn').addEventListener('click', () => {
+  const project = activeProject();
+  if (currentFile === 'index.html') return;
+  const name = currentFile;
+  const files = { ...(project.files ?? {}) };
+  delete files[name];
+  project.files = files;
+  snapshot(project, `Deleted ${name}`);
+  currentFile = 'index.html';
+  saveProjects();
+  renderAll();
+});
+
+// ---- design DNA import ----
+$('#dnaImportBtn').addEventListener('click', async () => {
+  const status = $('#dnaStatus');
+  const url = $('#dnaUrl').value.trim();
+  const paste = $('#dnaPaste').value.trim();
+  status.className = 'test-result';
+  status.textContent = 'Importing…';
+  try {
+    let html = '';
+    if (paste) {
+      html = paste;
+    } else {
+      if (!url) throw new Error('Paste a URL or page source first.');
+      let res;
+      try {
+        res = await fetch(url);
+      } catch {
+        throw new Error('The browser was blocked from fetching that site (CORS). Use “Paste page source instead” — open the site, View Source, copy all, paste it here.');
+      }
+      if (!res.ok) throw new Error(`That site returned HTTP ${res.status}.`);
+      html = await res.text();
+    }
+    const { palette, fonts, host } = buildImportedPalette({ url: url || 'pasted source', html, css: '' });
+    const id = `custom-${slugify(host)}-${Date.now().toString(36)}`;
+    customPalettes[id] = palette;
+    saveCustomPalettes();
+    buildSwatches();
+    const radio = form.querySelector(`input[name="palette"][value="${id}"]`);
+    if (radio) radio.checked = true;
+    status.className = 'test-result good';
+    status.textContent = `Imported from ${host} — accent ${palette.accent}, display font ${fonts.display || 'inherited'}.`;
+    generateFromTemplate({
+      note: `Design DNA imported from ${host}: palette “Imported · ${host}” selected (accent ${palette.accent}, display font ${fonts.display || '—'}, body font ${fonts.body || '—'}). The site was regenerated with it; with an AI key, new generations follow the same tokens.`,
+    });
+  } catch (err) {
+    status.className = 'test-result bad';
+    status.textContent = err.message;
+  }
+});
+
+// ---- existing-project import ----
+const importInput = $('#importInput');
+const importCard = $('#importCard');
+$('#importBtn').addEventListener('click', () => importInput.click());
+importInput.addEventListener('change', () => {
+  void handleImport(importInput.files);
+  importInput.value = '';
+});
+importCard.addEventListener('dragover', (event) => {
+  event.preventDefault();
+  importCard.classList.add('drag-over');
+});
+importCard.addEventListener('dragleave', () => importCard.classList.remove('drag-over'));
+importCard.addEventListener('drop', (event) => {
+  event.preventDefault();
+  importCard.classList.remove('drag-over');
+  void handleImport(event.dataTransfer.files);
+});
+
+async function handleImport(fileList) {
+  const status = $('#importStatus');
+  const filesIn = [...(fileList ?? [])];
+  if (!filesIn.length) return;
+  status.className = 'test-result';
+  status.textContent = 'Importing…';
+  try {
+    const entries = filesIn.map((f) => ({ name: f.name, text: () => f.text(), bytes: () => f.arrayBuffer() }));
+    const result = await importEntries(entries);
+    const extracted = extractBriefFromText(result.text, { html: result.htmlText });
+    const brief = { ...readBriefForm(), ...extracted };
+
+    let dnaNote = '';
+    if (result.htmlText.trim() || result.cssText.trim()) {
+      try {
+        const { palette, host, fonts } = buildImportedPalette({ url: 'imported files', html: result.htmlText, css: result.cssText });
+        const id = `custom-${slugify(host)}-${Date.now().toString(36)}`;
+        customPalettes[id] = palette;
+        saveCustomPalettes();
+        buildSwatches();
+        brief.paletteId = id;
+        dnaNote = ` Design DNA: accent ${palette.accent}, display font ${fonts.display || 'inherited'} — palette “Imported · ${host}” applied.`;
+      } catch {
+        // no colours found in imported code — keep the chosen palette
+      }
+    }
+
+    const advice = adviseStack({
+      text: `${result.text.slice(0, 4000)} ${brief.businessName ?? ''} ${brief.description ?? ''}`,
+      dataNeeds: brief.dataNeeds,
+      industry: brief.industry,
+    });
+    const hasCode = Object.keys(result.files).length > 0;
+    let files = buildSite({ ...brief, seed: 1 });
+    if (hasCode) files = mergeGenerated(files, result.files);
+
+    const project = newProject(brief, brief.businessName?.trim() || 'Imported project');
+    project.files = files;
+    project.versions = addSnapshot([], files, 'Imported project', Date.now(), auditSite(files).score);
+    const audit = auditSite(files);
+    project.chat = [{
+      role: 'assistant',
+      ts: Date.now(),
+      text: `Imported ${result.formats.join(', ') || 'files'}${brief.businessName ? ` — identified “${brief.businessName}”` : ''}${brief.city ? ` (${brief.city})` : ''}. ${hasCode ? 'Existing code files were kept and hardened (canonical security headers applied).' : 'No usable code files found — generated from the extracted brief instead.'}${dnaNote}\nStack judgement: ${adviceSummary(advice)}\n\nNext: edit files in the Code tab, iterate in chat (add an AI key for written changes), or push to GitHub from History.`,
+      meta: { score: audit.score, changed: `${Object.keys(files).length} files` },
+    }];
+    if (result.notes.length) {
+      project.chat.push({ role: 'system', text: result.notes.join(' '), ts: Date.now() });
+    }
+    store.projects.unshift(project);
+    store.activeId = project.id;
+    currentFile = 'index.html';
+    applyBrief(brief);
+    saveProjects();
+    renderAll();
+    status.className = 'test-result good';
+    status.textContent = `Imported “${project.name}”.`;
+  } catch (err) {
+    status.className = 'test-result bad';
+    status.textContent = `Import failed: ${err.message}`;
+  }
+}
+
+// ---- hosting & CI/CD ----
+$('#hostingBtn').addEventListener('click', () => {
+  const project = activeProject();
+  const brief = readBriefForm();
+  const hasServer = Object.keys(project.files ?? {}).some((k) => k.startsWith('server/'));
+  let advice = adviseStack({
+    text: `${brief.businessName} ${brief.tagline} ${brief.description}`,
+    dataNeeds: brief.dataNeeds,
+    industry: brief.industry,
+  });
+  if (hasServer && !advice.needsBackend) {
+    const isPython = 'server/app/main.py' in (project.files ?? {});
+    advice = adviseStack({ text: isPython ? 'machine learning' : '', dataNeeds: 'accounts' });
+  }
+  const hosting = adviseHosting({
+    budget: $('#hostBudget').value,
+    traffic: $('#hostTraffic').value,
+    needsBackend: advice.needsBackend,
+    database: advice.database,
+  });
+  project.files = {
+    ...(project.files ?? {}),
+    '.github/workflows/deploy.yml': deployWorkflow(advice, hosting),
+    'HOSTING.md': hostingPlanMd({ projectName: project.name, advice, hosting }),
+  };
+  snapshot(project, 'Added CI/CD + hosting plan');
+  pushMsg(
+    project,
+    'assistant',
+    `Hosting plan (${hosting.monthlyEstimate}): ${hosting.recommendations.map((r) => `${r.layer} → ${r.service}`).join(' · ')}. Generated .github/workflows/deploy.yml and HOSTING.md into the project — open them in the Code tab, set the secrets listed there, push, and deploy.`,
+    { changed: 'HOSTING.md, .github/workflows/deploy.yml' },
+  );
+  currentFile = 'HOSTING.md';
+  saveProjects();
+  renderAll();
+  setView('code');
+});
+
+// ---- skills from GitHub ----
+const SKILLS_KEY = 'siteforge-skills-v1';
+let installedSkills = loadJson(SKILLS_KEY, []);
+function saveSkills() {
+  saveJson(SKILLS_KEY, installedSkills);
+}
+function renderInstalledSkills() {
+  const ul = $('#installedSkills');
+  ul.replaceChildren();
+  if (!installedSkills.length) {
+    const li = document.createElement('li');
+    li.textContent = 'No extra skills installed yet.';
+    ul.appendChild(li);
+    return;
+  }
+  installedSkills.forEach((skill, index) => {
+    const li = document.createElement('li');
+    li.className = 'skill-row';
+    const text = document.createElement('span');
+    const strong = document.createElement('strong');
+    strong.textContent = skill.name;
+    text.append(strong, document.createTextNode(` — ${skill.description || 'from GitHub'}`));
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'btn btn-ghost btn-small';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', `Remove skill ${skill.name}`);
+    remove.addEventListener('click', () => {
+      installedSkills.splice(index, 1);
+      saveSkills();
+      renderInstalledSkills();
+    });
+    li.append(text, remove);
+    ul.appendChild(li);
+  });
+}
+$('#addSkillBtn').addEventListener('click', async () => {
+  const status = $('#skillStatus');
+  const url = $('#skillUrl').value.trim();
+  status.className = 'test-result';
+  status.textContent = 'Fetching…';
+  try {
+    const skill = await fetchSkill(url);
+    if (installedSkills.some((s) => s.name === skill.name)) {
+      status.className = 'test-result bad';
+      status.textContent = `“${skill.name}” is already installed.`;
+      return;
+    }
+    installedSkills.push(skill);
+    saveSkills();
+    renderInstalledSkills();
+    status.className = 'test-result good';
+    status.textContent = `Installed “${skill.name}” — it now joins every AI prompt.`;
+    $('#skillUrl').value = '';
+  } catch (err) {
+    status.className = 'test-result bad';
+    status.textContent = err.message;
+  }
+});
+renderInstalledSkills();
+
+// ---- MCP connectors ----
+const MCP_KEY = 'siteforge-mcp-v1';
+let mcpConnectors = loadJson(MCP_KEY, []);
+function saveMcp() {
+  saveJson(MCP_KEY, mcpConnectors);
+}
+function renderMcpList() {
+  const ul = $('#mcpList');
+  ul.replaceChildren();
+  if (!mcpConnectors.length) {
+    const li = document.createElement('li');
+    li.textContent = 'No connectors yet.';
+    ul.appendChild(li);
+    return;
+  }
+  mcpConnectors.forEach((entry, index) => {
+    const li = document.createElement('li');
+    li.className = 'mcp-row';
+    const text = document.createElement('span');
+    const strong = document.createElement('strong');
+    strong.textContent = entry.name;
+    text.append(strong, document.createTextNode(` — ${entry.url}${entry.status ? ` · ${entry.status}` : ''}`));
+    const testBtn = document.createElement('button');
+    testBtn.type = 'button';
+    testBtn.className = 'btn btn-ghost btn-small';
+    testBtn.textContent = 'Test';
+    testBtn.addEventListener('click', async () => {
+      entry.status = 'Testing…';
+      renderMcpList();
+      try {
+        const result = await testConnector(entry.url);
+        entry.status = describeConnectorResult(result);
+      } catch (err) {
+        entry.status = `Failed: ${err.message}`;
+      }
+      saveMcp();
+      renderMcpList();
+    });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'btn btn-ghost btn-small';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', `Remove connector ${entry.name}`);
+    remove.addEventListener('click', () => {
+      mcpConnectors.splice(index, 1);
+      saveMcp();
+      renderMcpList();
+    });
+    li.append(text, testBtn, remove);
+    ul.appendChild(li);
+  });
+}
+$('#addMcpBtn').addEventListener('click', () => {
+  const name = $('#mcpName').value.trim() || 'connector';
+  const url = $('#mcpUrl').value.trim();
+  if (!url) return;
+  try {
+    new URL(url);
+  } catch {
+    return;
+  }
+  mcpConnectors.push({ id: `mcp-${Date.now()}`, name, url, status: '' });
+  saveMcp();
+  renderMcpList();
+  $('#mcpName').value = '';
+  $('#mcpUrl').value = '';
+});
+renderMcpList();
 
 // ---------- init ----------
 applyBrief(activeProject().brief);
