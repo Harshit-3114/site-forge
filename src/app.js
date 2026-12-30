@@ -776,6 +776,13 @@ function setView(view) {
 }
 viewButtons.forEach((btn) => btn.addEventListener('click', () => setView(btn.dataset.view)));
 
+$('#sidebarToggle')?.addEventListener('click', () => {
+  const layout = $('.layout3');
+  const collapsed = layout?.classList.toggle('sidebar-collapsed');
+  $('#sidebarToggle')?.setAttribute('aria-expanded', String(!collapsed));
+  requestAnimationFrame(updateMeasureReadout);
+});
+
 let measureTimer = null;
 function updateMeasureReadout() {
   const el = $('#measureReadout');
