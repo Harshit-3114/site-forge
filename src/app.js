@@ -37,6 +37,7 @@ import { buildSystemPrompt, SITEFORGE_SYSTEM_PROMPT, SKILL_RULES } from './instr
 const $ = (selector) => document.querySelector(selector);
 const form = $('#brief-form');
 const previewFrame = $('#preview');
+previewFrame?.addEventListener('load', () => { previewFrame.style.opacity = ''; });
 const deviceFrame = $('#deviceFrame');
 const scorePill = $('#scorePill');
 const fileTree = $('#fileTree');
@@ -305,7 +306,7 @@ function renderProjects() {
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'p-delete';
-    del.textContent = '×';
+    del.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     del.title = 'Delete project';
     del.setAttribute('aria-label', `Delete ${p.name}`);
     del.addEventListener('click', () => {
@@ -432,6 +433,7 @@ function renderAudit(audit) {
 function renderPreviewAndAudit() {
   const project = activeProject();
   const files = project.files ?? {};
+  previewFrame.style.opacity = '0';
   previewFrame.srcdoc = inlineForPreview(files);
   const audit = auditSite(files);
   scorePill.textContent = `Audit ${audit.score}/100`;
@@ -524,7 +526,16 @@ function renderChat() {
   // Example briefs fill the empty first-run chat; gone once talking.
   const examples = $('#chatExamples');
   if (examples) {
-    examples.hidden = project.chat.length > 1;
+    if (project.chat.length > 1 && !examples.hidden && !examples.classList.contains('leaving')) {
+      examples.classList.add('leaving');
+      setTimeout(() => {
+        examples.hidden = true;
+        examples.classList.remove('leaving');
+      }, 190);
+    } else if (project.chat.length <= 1) {
+      examples.hidden = false;
+      examples.classList.remove('leaving');
+    }
     if (!examples.dataset.wired) {
       examples.dataset.wired = '1';
       for (const btn of examples.querySelectorAll('[data-example]')) {
@@ -2228,7 +2239,17 @@ function lockGate() {
 function unlockGate() {
   document.body.classList.remove('auth-locked');
   const gate = $('#authGate');
-  if (gate) gate.hidden = true;
+  if (gate && !gate.hidden) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      gate.hidden = true;
+    } else {
+      gate.classList.add('gate-leaving');
+      setTimeout(() => {
+        gate.hidden = true;
+        gate.classList.remove('gate-leaving');
+      }, 210);
+    }
+  }
   requestAnimationFrame(updateMeasureReadout);
 }
 function setGateMode(mode) {

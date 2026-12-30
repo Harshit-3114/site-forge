@@ -207,7 +207,7 @@ body {
   flex: 1; min-height: 0;
   display: grid;
   grid-template-columns: var(--sidebar-w, 264px) 14px var(--chat-w, minmax(0, 1fr)) 14px minmax(0, 1.08fr);
-  transition: grid-template-columns .32s cubic-bezier(0, 0, 0.2, 1);
+  transition: grid-template-columns .2s cubic-bezier(0, 0, 0.2, 1);
 }
 .layout3.sidebar-collapsed { grid-template-columns: 0 14px minmax(0, 1fr) 14px minmax(0, 1.08fr); }
 .layout3.sidebar-collapsed .sidebar { opacity: 0; pointer-events: none; overflow: hidden; }
@@ -250,6 +250,7 @@ body {
 }
 .project-row:hover .p-delete, .project-row:focus-within .p-delete, .p-delete:focus-visible { opacity: 1; }
 .p-delete:hover { color: var(--bad); background: var(--raised); }
+.p-delete svg { display: block; margin: auto; }
 .provider-status { margin: 0 0 .55rem; font-weight: 600; font-size: 13px; }
 .dna-paste summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--muted); margin: .45rem 0; }
 .dna-paste summary:hover { color: var(--ink); }
@@ -702,6 +703,7 @@ body:not(.auth-locked) .auth-gate { display: none !important; }
 .toast.out { opacity: 0; transform: translateY(4px); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
 .command-dialog { width: min(560px, 94vw); padding: 0; overflow: hidden; border-radius: 20px; }
+.command-dialog[open], .command-dialog::backdrop { animation: none; }
 .cmd-input {
   width: 100%; border: 0; border-bottom: 1px solid var(--line); background: transparent;
   padding: 1rem 1.1rem; font: inherit; font-size: 15px; color: var(--ink);
@@ -809,6 +811,21 @@ body[data-sidebar-mode="account"] .builder-nav-item { display: none; }
 }
 .status-row > span:first-child { color: var(--muted); }
 
+/* mode entrances: account page/panels and gate fade instead of teleporting */
+.account-page:not([hidden]), .account-panel:not([hidden]) { animation: pane-in .2s cubic-bezier(0, 0, 0.2, 1); }
+.auth-gate { transition: opacity .2s ease-out; }
+.auth-gate:not([hidden]) { animation: pane-in .24s cubic-bezier(0, 0, 0.2, 1); }
+.auth-gate.gate-leaving { opacity: 0; pointer-events: none; }
+.layout3 { animation: pane-in .24s cubic-bezier(0, 0, 0.2, 1); }
+#preview { transition: opacity .18s ease-out; }
+.chat-examples { transition: opacity .18s ease-out, transform .18s ease-out; }
+.chat-examples.leaving { opacity: 0; transform: translateY(4px); }
+@media (prefers-reduced-motion: no-preference) {
+  body, .sidebar, .chatpane, .stage, .settings-dialog, .glass-card, .msg-assistant .bubble, .project-item, .builder-footer {
+    transition: background-color .2s ease-out, color .2s ease-out, border-color .2s ease-out, opacity .18s ease-out;
+  }
+}
+
 /* responsive */
 @media (max-width: 1250px) {
   .layout3 { grid-template-columns: 232px 14px minmax(0, 1fr) 14px minmax(0, 1fr); }
@@ -834,6 +851,8 @@ body[data-sidebar-mode="account"] .builder-nav-item { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .btn, .seg button, .starter-chip, .device-frame.animating, .layout3 { transition: none; }
   .pane:not([hidden]), .msg, .side-details-body, .toast, .seg button[aria-pressed="true"], #gateError:not(:empty) { animation: none; }
+  .account-page:not([hidden]), .account-panel:not([hidden]), .auth-gate:not([hidden]), .layout3 { animation: none; }
+  .auth-gate { transition: none; }
   .settings-dialog[open], .settings-dialog::backdrop, .gate-headline .accent { animation: none; }
   .typing span { animation: none; }
 }
