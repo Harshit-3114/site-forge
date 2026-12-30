@@ -67,6 +67,50 @@ refract.
 | Liquid Glass Spotlight Navigation (@automateflows) | https://21st.dev/@automateflows/components/liquid-glass-spotlight-navigation | Catalogued — spotlight tracking inside the glass nav |
 | Spotlight Button (@waleedkibhen) | https://21st.dev/@waleedkibhen/components/spotlight-button | Catalogued — nav-variant spotlight |
 
+## Round 2 (10+ more from each)
+
+### React Bits round 2
+
+| Component | Source | Status |
+|---|---|---|
+| CircularText | https://reactbits.dev/text-animations/circular-text | Ported — rotating audit badge, landing hero |
+| DecryptedText | https://reactbits.dev/text-animations/decrypted-text | Ported — section numbers scramble then resolve |
+| BlurText | https://reactbits.dev/text-animations/blur-text | Ported — landing headings resolve word by word |
+| Dock | https://reactbits.dev/components/dock | Ported — landing nav neighbour magnification (CSS) |
+| ElasticSlider | https://reactbits.dev/components/elastic-slider | Ported (lite) — spring pop on segmented active state |
+| Aurora | https://reactbits.dev/backgrounds/aurora | Ported — drifting aurora layer behind hero glass |
+| GlowCursor | https://reactbits.dev/animations/glow-cursor | Ported — lag-trailing red glow in the builder |
+| CountUp | https://reactbits.dev/text-animations/count-up | Catalogued — audit score count-up candidate |
+| CurvedLoop | https://reactbits.dev/text-animations/curved-loop | Catalogued — curved text path for gate panel |
+| DepthText | https://reactbits.dev/text-animations/depth-text | Catalogued — needs variable font |
+| GlitchText (text animations) | https://reactbits.dev/text-animations | Ported (lite) — RGB jitter on gate errors |
+| PixelCard | https://reactbits.dev/components (pixel card family) | Ported (lite) — pixel dot reveal on stock cards |
+| Antigravity | https://reactbits.dev/backgrounds/antigravity | Catalogued — cursor particle field, perf cost |
+| DriftWall | https://reactbits.dev/components/drift-wall | Catalogued — gallery wall candidate |
+| FlexCarousel | https://reactbits.dev/components/flex-carousel | Catalogued — liquid-glass edge carousel for stock |
+
+### 21st.dev round 2 (Aceternity family via @manuarora700 et al.)
+
+| Component | Source | Status |
+|---|---|---|
+| Sparkles | https://21st.dev/@manuarora700/components/sparkles | Ported — twinkling dots in the hero |
+| Meteors | https://21st.dev/@manuarora700/components/meteors | Ported — falling beam streaks in the hero |
+| Lamp | https://21st.dev/@manuarora700/components/lamp | Ported (lite) — warm lamp glow over the CTA panel |
+| Canvas Reveal Effect | https://21st.dev/@manuarora700/components/canvas-reveal-effect | Ported (lite) — dot-grid reveal masked to cursor on security cards |
+| Hover Border Gradient | https://21st.dev/@manuarora700/components/hover-border-gradient | Ported — rotating conic gradient border on the CTA |
+| Aurora Background | https://21st.dev/@manuarora700/components/aurora-background | Ported — shared implementation with React Bits Aurora |
+| Glowing Effect | https://21st.dev/@manuarora700/components/glowing-effect | Ported — spotlight edge glow on cards |
+| Moving Border | https://21st.dev/@manuarora700/components/moving-border | Ported — travelling border beam on the hero mock |
+| Text Generate Effect (Aceternity) | https://ui.aceternity.com/components/text-generate-effect | Ported — hero subcopy resolves word by word |
+| Apple Spotlight / Command Palette | https://21st.dev/@samitkapoor/components/apple-spotlight | Ported — ⌘K command palette in the builder |
+| Sonner Toasts (shadcn via 21st) | https://21st.dev/community/components | Ported — toast feedback for theme/export/copy |
+| Animated Tooltip (Aceternity) | https://ui.aceternity.com/components/animated-tooltip | Ported (lite) — CSS tooltips on topbar actions |
+| Wobble Card | https://ui.aceternity.com/components/wobble-card | Ported — stock-card pointer tilt (3D card family) |
+| Squiggly Text / Underline | https://21st.dev/@manuarora700/components/squiggly-text | Catalogued — hand-drawn underline for highlights |
+| Card Stack | https://21st.dev/@manuarora700/components/card-stack | Catalogued — auto-stacking template cards |
+| Layout Grid | https://21st.dev/@manuarora700/components/layout-grid | Catalogued — expanding gallery grid for stock |
+| Lens | https://21st.dev/@manuarora700/components/lens | Catalogued — magnifier for preview inspection |
+
 ## Notes
 
 - All ports respect `prefers-reduced-motion` (effects gate off in JS and

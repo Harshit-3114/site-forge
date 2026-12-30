@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SiteForge — chat-to-website builder, secure by construction</title>
-  <meta name="description" content="Describe a website in chat and get a designed, secured, audited static site. Bring your own AI key — it stays in your browser.">
+  <title>SiteForge, chat-to-website builder, secure by construction</title>
+  <meta name="description" content="Describe a website in chat and get a designed, secured, audited static site. Bring your own AI key, it stays in your browser.">
   <meta name="theme-color" content="#f5f5f2">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="SiteForge — chat-to-website builder, secure by construction">
-  <meta property="og:description" content="Describe a website in chat and get a designed, secured, audited static site. Bring your own AI key — it stays in your browser.">
+  <meta property="og:title" content="SiteForge, chat-to-website builder, secure by construction">
+  <meta property="og:description" content="Describe a website in chat and get a designed, secured, audited static site. Bring your own AI key, it stays in your browser.">
   <meta name="twitter:card" content="summary">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e30613'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='34' font-weight='700' text-anchor='middle' fill='%23ffffff'%3ES%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css?v=4">
@@ -28,7 +28,7 @@
       <div class="gate-proofs">
         <div class="gate-proof">
           <span class="num">01</span>
-          <p><strong>Designed from tokens</strong>Every site starts from a design system — palette, type and spacing decided once, applied everywhere.</p>
+          <p><strong>Designed from tokens</strong>Every site starts from a design system, palette, type and spacing decided once, applied everywhere.</p>
         </div>
         <div class="gate-proof">
           <span class="num">02</span>
@@ -36,10 +36,10 @@
         </div>
         <div class="gate-proof">
           <span class="num">03</span>
-          <p><strong>Audited before done</strong>26 checks across SEO, accessibility, security and performance — 100/100 before export.</p>
+          <p><strong>Audited before done</strong>26 checks across SEO, accessibility, security and performance, 100/100 before export.</p>
         </div>
       </div>
-      <p class="gate-specs">BYOK — keys stay in your browser · httpOnly sessions · Audit 100/100 before export</p>
+      <p class="gate-specs">BYOK, keys stay in your browser · httpOnly sessions · Audit 100/100 before export</p>
     </div>
     <div class="auth-gate-main">
       <div class="auth-gate-card">
@@ -57,18 +57,18 @@
           <button class="btn btn-primary btn-full" id="gateSubmit" type="submit">Log in</button>
         </form>
         <noscript>
-        <p class="hint">JavaScript is required to sign in. Enable JavaScript and reload — without it the workspace stays locked for your protection.</p>
+        <p class="hint">JavaScript is required to sign in. Enable JavaScript and reload, without it the workspace stays locked for your protection.</p>
         <style>body.auth-locked .topbar,body.auth-locked .builder-footer{display:flex!important}body.auth-locked .layout3{display:grid!important}.auth-gate{display:none!important}</style>
       </noscript>
       <button class="btn btn-ghost btn-full gate-guest" id="guestBtn" type="button" hidden>Continue without an account</button>
-        <p class="hint gate-note">Accounts are stored by the self-hosted full server (<code>start-full.bat</code>). This static demo has nowhere to store accounts — exploring as a guest keeps projects in this browser only.</p>
+        <p class="hint gate-note">Accounts are stored by the self-hosted full server (<code>start-full.bat</code>). This static demo has nowhere to store accounts, exploring as a guest keeps projects in this browser only.</p>
       </div>
     </div>
   </section>
 
   <header class="topbar">
     <div class="brand">
-      <button class="btn btn-ghost btn-small" id="sidebarToggle" type="button" aria-label="Toggle sidebar" aria-expanded="true">Sidebar</button>
+      <button class="btn btn-ghost btn-small" id="sidebarToggle" type="button" aria-label="Toggle sidebar" aria-expanded="true" data-tip="Collapse sidebar">Sidebar</button>
       <span class="brand-mark" aria-hidden="true">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l2.4 6.2L21 9.3l-5 4.4 1.6 6.5L12 16.7l-5.6 3.5L8 13.7 3 9.3l6.6-1.1L12 2z" fill="currentColor"/></svg>
       </span>
@@ -77,7 +77,7 @@
       <span class="project-name" id="projectName">Untitled site</span>
     </div>
     <div class="top-actions">
-      <span class="score-pill" id="scorePill" role="status" aria-label="Audit score">Audit —/100</span>
+      <span class="score-pill" id="scorePill" role="status" aria-label="Audit score">Audit -/100</span>
       <span class="auth-area" id="authArea">
         <button class="btn btn-ghost" id="loginBtn" type="button">Log in</button>
         <button class="btn btn-ghost" id="signupBtn" type="button">Sign up</button>
@@ -89,7 +89,7 @@
       </span>
       <span class="vdiv" aria-hidden="true"></span>
       <button class="btn btn-ghost open-settings" type="button">AI settings</button>
-      <button class="btn btn-ghost btn-small" id="themeToggle" type="button" aria-pressed="false">Dark</button>
+      <button class="btn btn-ghost btn-small" id="themeToggle" type="button" aria-pressed="false" data-tip="Toggle dark theme (⌘K for commands)">Dark</button>
       <button class="btn btn-primary" id="exportBtn" type="button">Export .zip <span class="btn-arrow" aria-hidden="true">↗</span></button>
       <a class="btn btn-ghost" href="landing.html">Landing page</a>
       <a class="btn btn-ghost" href="https://github.com/Harshit-3114/site-forge" target="_blank" rel="noopener">GitHub</a>
@@ -106,7 +106,7 @@
 
       <section class="side-section">
         <h2 class="side-h">AI provider</h2>
-        <p class="provider-status" id="providerStatus">No AI key — template mode</p>
+        <p class="provider-status" id="providerStatus">No AI key, template mode</p>
         <button class="btn btn-primary btn-small open-settings" id="sidebarAiBtn" type="button">Add your AI key</button>
         <p class="hint">Bring your own key (OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama…). Stored only in this browser, sent only to the provider you choose.</p>
       </section>
@@ -123,7 +123,7 @@
       <details class="side-details">
         <summary class="side-h side-summary">Design DNA</summary>
         <div class="side-details-body">
-          <p class="hint hint-tight">Like a site? Paste its link — we extract its typography and colours into a palette you can build with.</p>
+          <p class="hint hint-tight">Like a site? Paste its link, we extract its typography and colours into a palette you can build with.</p>
           <label class="field">
             <span>Website URL</span>
             <input id="dnaUrl" type="url" placeholder="https://example.com" spellcheck="false">
@@ -139,7 +139,7 @@
 
       <section class="side-section import-card" id="importCard">
         <h2 class="side-h">Import project</h2>
-        <p class="hint hint-tight">Drop a brief (Markdown), a brochure (.docx/.pdf), existing HTML/CSS/JS, or a .zip of a whole site — we extract the business details and build a project from it.</p>
+        <p class="hint hint-tight">Drop a brief (Markdown), a brochure (.docx/.pdf), existing HTML/CSS/JS, or a .zip of a whole site, we extract the business details and build a project from it.</p>
         <input type="file" id="importInput" multiple hidden accept=".md,.markdown,.txt,.doc,.docx,.pdf,.html,.htm,.css,.js,.mjs,.json,.py,.sql,.yml,.yaml,.toml,.zip">
         <button class="btn btn-ghost btn-small" id="importBtn" type="button">Choose files…</button>
         <p class="test-result" id="importStatus" role="status"></p>
@@ -183,7 +183,7 @@
             <span>Site data needs</span>
             <select id="f-dataNeeds" name="dataNeeds">
               <option value="auto" selected>Judge for me (from the description)</option>
-              <option value="static">Pages only — no backend</option>
+              <option value="static">Pages only, no backend</option>
               <option value="accounts">User accounts</option>
               <option value="bookings">Bookings / reservations / messages</option>
               <option value="commerce">Shop / orders</option>
@@ -209,7 +209,7 @@
             <button class="btn btn-primary btn-small" id="templateBtn" type="button">Generate from template</button>
             <button class="btn btn-ghost btn-small" id="shuffleBtn" type="button">Shuffle copy</button>
           </div>
-          <p class="hint">Deterministic, offline, always audit-clean. Add an AI key to generate from chat instead — with the same design, security and audit rules enforced.</p>
+          <p class="hint">Deterministic, offline, always audit-clean. Add an AI key to generate from chat instead, with the same design, security and audit rules enforced.</p>
         </form>
       </details>
     </aside>
@@ -221,16 +221,16 @@
       </div>
       <div class="chat-log" id="chatLog" role="log" aria-label="Chat messages"></div>
       <div class="chat-examples" id="chatExamples">
-        <p class="chat-examples-title">Start from an example — no AI key needed</p>
-        <button type="button" class="chat-example" data-example="bakery"><strong>The Copper Crust</strong><span>Warm bakery site, Jaipur — services, gallery, cake orders.</span></button>
-        <button type="button" class="chat-example" data-example="agency"><strong>Northbeam Studio</strong><span>Dark design-agency site, Bengaluru — services, work, pricing.</span></button>
-        <button type="button" class="chat-example" data-example="photographer"><strong>Aarav Mehta</strong><span>Minimal photographer portfolio, Chennai — gallery and booking.</span></button>
+        <p class="chat-examples-title">Start from an example, no AI key needed</p>
+        <button type="button" class="chat-example" data-example="bakery"><strong>The Copper Crust</strong><span>Warm bakery site, Jaipur, services, gallery, cake orders.</span></button>
+        <button type="button" class="chat-example" data-example="agency"><strong>Northbeam Studio</strong><span>Dark design-agency site, Bengaluru, services, work, pricing.</span></button>
+        <button type="button" class="chat-example" data-example="photographer"><strong>Aarav Mehta</strong><span>Minimal photographer portfolio, Chennai, gallery and booking.</span></button>
         <p class="hint">Templates generate instantly and offline. Add an AI key in the sidebar when you want free-form chat generation.</p>
       </div>
       <div class="starter-row" id="starterChips"></div>
       <form class="chat-form" id="chatForm">
         <label class="visually-hidden" for="chat-input">Message SiteForge</label>
-        <textarea id="chat-input" rows="2" placeholder="Describe the website — or ask for a change to the current one…"></textarea>
+        <textarea id="chat-input" rows="2" placeholder="Describe the website, or ask for a change to the current one…"></textarea>
         <div class="chat-actions">
           <span class="hint-inline">Enter to send · Shift+Enter for a new line</span>
           <button class="btn btn-ghost" id="stopBtn" type="button" hidden>Stop</button>
@@ -308,7 +308,7 @@
               <div class="version-list" id="versionList"></div>
             </section>
             <section class="github-panel" aria-labelledby="githubPanelTitle">
-              <h3 id="githubPanelTitle">GitHub — real version history</h3>
+              <h3 id="githubPanelTitle">GitHub, real version history</h3>
               <p class="hint" id="ghStatusLine">Not connected. Connect with a personal access token to push this project to GitHub, browse its commits, restore any version, and publish it with GitHub Pages.</p>
               <div class="gh-actions">
                 <button class="btn btn-ghost btn-small open-github" type="button">Connect GitHub…</button>
@@ -324,12 +324,12 @@
             </section>
             <section aria-labelledby="hostingTitle">
               <h3 id="hostingTitle">CI/CD &amp; hosting plan</h3>
-              <p class="hint">Tell us your budget — we recommend services for the frontend, backend and database, and generate a GitHub Actions deploy workflow plus a HOSTING.md runbook into the project.</p>
+              <p class="hint">Tell us your budget, we recommend services for the frontend, backend and database, and generate a GitHub Actions deploy workflow plus a HOSTING.md runbook into the project.</p>
               <div class="hosting-row">
                 <label class="field">
                   <span>Monthly budget</span>
                   <select id="hostBudget">
-                    <option value="0">$0 — free tiers</option>
+                    <option value="0">$0, free tiers</option>
                     <option value="5" selected>~$5 / month</option>
                     <option value="15">~$15 / month</option>
                     <option value="30">$30+ / month</option>
@@ -368,7 +368,7 @@
             </div>
 
             <div class="img-panel" data-panel="ai">
-              <p class="hint">Uses your own AI key (AI settings). OpenAI, Gemini and OpenRouter image models are supported. The image is generated, downscaled, and embedded as a self-hosted file — no hotlinking, CSP stays strict.</p>
+              <p class="hint">Uses your own AI key (AI settings). OpenAI, Gemini and OpenRouter image models are supported. The image is generated, downscaled, and embedded as a self-hosted file, no hotlinking, CSP stays strict.</p>
               <div class="inline-form">
                 <input id="imgPrompt" type="text" aria-label="Image prompt" placeholder="A sunlit bakery counter with sourdough loaves, editorial photography">
                 <input id="imgModel" type="text" placeholder="Image model (provider default)" aria-label="Image model">
@@ -377,9 +377,9 @@
             </div>
 
             <div class="img-panel" data-panel="stock" hidden>
-              <p class="hint">Free Creative-Commons photos from Openverse — no key needed. Picks are downloaded and embedded locally; creator and licence are shown on each result.</p>
+              <p class="hint">Free Creative-Commons photos from Openverse, no key needed. Picks are downloaded and embedded locally; creator and licence are shown on each result.</p>
               <div class="inline-form">
-                <input id="stockQuery" type="text" aria-label="Search stock photos" placeholder="Search photos — coffee, mountains, office…">
+                <input id="stockQuery" type="text" aria-label="Search stock photos" placeholder="Search photos, coffee, mountains, office…">
                 <button class="btn btn-primary btn-small" id="stockSearchBtn" type="button">Search stock</button>
               </div>
               <div class="stock-grid" id="stockResults"></div>
@@ -404,7 +404,7 @@
 
   <dialog class="settings-dialog" id="sessionsDialog" aria-labelledby="sessionsTitle">
     <h2 id="sessionsTitle">Your sessions</h2>
-    <p class="dialog-note">Devices currently signed in to your account. Revoke any session you do not recognise — it takes effect immediately.</p>
+    <p class="dialog-note">Devices currently signed in to your account. Revoke any session you do not recognise, it takes effect immediately.</p>
     <div class="version-list" id="sessionsList"></div>
     <div class="dialog-actions">
       <button class="btn btn-ghost" id="revokeOthersBtn" type="button">Revoke all others</button>
@@ -464,7 +464,7 @@
   </dialog>
 
   <dialog class="settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle" aria-describedby="settingsNote">
-    <h2 id="settingsTitle">AI settings — bring your own key</h2>
+    <h2 id="settingsTitle">AI settings, bring your own key</h2>
     <p class="dialog-note" id="settingsNote">Stored only in this browser's localStorage. Sent only to the provider you pick below. SiteForge has no server.</p>
     <label class="field">
       <span>Provider</span>
@@ -493,7 +493,7 @@
     </div>
     <div class="settings-section">
       <h3>Skills from GitHub</h3>
-      <p class="hint">Paste a repo or SKILL.md link — its instructions join the system prompt for every AI generation.</p>
+      <p class="hint">Paste a repo or SKILL.md link, its instructions join the system prompt for every AI generation.</p>
       <div class="inline-form">
         <input id="skillUrl" type="url" placeholder="https://github.com/owner/skill-repo" spellcheck="false" aria-label="Skill repository or SKILL.md URL">
         <button class="btn btn-ghost btn-small" id="addSkillBtn" type="button">Add skill</button>
@@ -503,7 +503,7 @@
     </div>
     <div class="settings-section">
       <h3>MCP connectors</h3>
-      <p class="hint">Connect MCP servers for future tool use. Best-effort from the browser: many servers block CORS, and full tool execution needs a server-side bridge — Test runs the initialize handshake and lists tools so you can see what is reachable.</p>
+      <p class="hint">Connect MCP servers for future tool use. Best-effort from the browser: many servers block CORS, and full tool execution needs a server-side bridge, Test runs the initialize handshake and lists tools so you can see what is reachable.</p>
       <div class="inline-form">
         <input id="mcpName" type="text" placeholder="Name (e.g. filesystem)" aria-label="Connector name">
         <input id="mcpUrl" type="url" placeholder="https://mcp.example.com/mcp" spellcheck="false" aria-label="Connector URL">
@@ -518,12 +518,29 @@
     </div>
     <details class="instructions-details">
       <summary>Instructions &amp; skills sent to your provider</summary>
-      <p class="hint">Exactly this system prompt (plus your current files when editing) is sent with every request. These are the house rules distilled from the OpenCode skills listed below — design taste, anti-slop bans, accessibility, security and SEO constraints, and a strict JSON output contract.</p>
+      <p class="hint">Exactly this system prompt (plus your current files when editing) is sent with every request. These are the house rules distilled from the OpenCode skills listed below, design taste, anti-slop bans, accessibility, security and SEO constraints, and a strict JSON output contract.</p>
       <ul class="skills-list" id="skillsList"></ul>
       <pre class="prompt-view" id="systemPromptView"></pre>
     </details>
   </dialog>
 
   <script type="module" src="./src/app.js"></script>
+  <dialog class="settings-dialog command-dialog" id="commandDialog" aria-label="Command palette">
+    <input class="cmd-input" id="cmdInput" type="text" placeholder="Type a command, export, theme, views…" autocomplete="off" aria-label="Command search">
+    <div class="cmd-list" id="cmdList">
+      <button type="button" class="cmd-item" data-cmd="export"><span>Export ZIP</span><span class="cmd-hint">Download site</span></button>
+      <button type="button" class="cmd-item" data-cmd="new"><span>New project</span><span class="cmd-hint">Fresh canvas</span></button>
+      <button type="button" class="cmd-item" data-cmd="ai"><span>AI settings</span><span class="cmd-hint">Provider &amp; key</span></button>
+      <button type="button" class="cmd-item" data-cmd="theme"><span>Toggle theme</span><span class="cmd-hint">Light / dark</span></button>
+      <button type="button" class="cmd-item" data-cmd="sidebar"><span>Toggle sidebar</span><span class="cmd-hint">More room</span></button>
+      <button type="button" class="cmd-item" data-cmd="view:preview"><span>View: Preview</span><span class="cmd-hint">Live site</span></button>
+      <button type="button" class="cmd-item" data-cmd="view:code"><span>View: Code</span><span class="cmd-hint">Files</span></button>
+      <button type="button" class="cmd-item" data-cmd="view:audit"><span>View: Audit</span><span class="cmd-hint">Grades</span></button>
+      <button type="button" class="cmd-item" data-cmd="view:history"><span>View: History</span><span class="cmd-hint">Commits</span></button>
+      <button type="button" class="cmd-item" data-cmd="view:images"><span>View: Images</span><span class="cmd-hint">Stock &amp; uploads</span></button>
+    </div>
+  </dialog>
+  <div id="toastRoot" aria-live="polite"></div>
+  <div id="glowCursor" aria-hidden="true"></div>
 </body>
 </html>

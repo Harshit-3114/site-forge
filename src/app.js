@@ -1,8 +1,8 @@
 // SiteForge v2: chat-first builder.
 //
 // State lives in two localStorage entries:
-//   siteforge-settings-v1 — provider, model, base URL, API key (yours)
-//   siteforge-projects-v1 — projects: brief, files, chat history
+//   siteforge-settings-v1, provider, model, base URL, API key (yours)
+//   siteforge-projects-v1, projects: brief, files, chat history
 //
 // The working loop per chat turn: user message → (provider call with
 // the house-rules system prompt | template fallback) → files merged
@@ -73,7 +73,7 @@ function saveJson(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
     return true;
   } catch {
-    // storage full/unavailable — the session still works in memory
+    // storage full/unavailable, the session still works in memory
     return false;
   }
 }
@@ -89,11 +89,11 @@ function needsKey() {
 }
 function providerStatusText() {
   const p = provider();
-  return needsKey() ? 'No AI key — template mode' : `${p.label} · ${settings.model || p.defaultModel || 'model?'}`;
+  return needsKey() ? 'No AI key, template mode' : `${p.label} · ${settings.model || p.defaultModel || 'model?'}`;
 }
 function updateProviderStatus() {
   $('#providerStatus').textContent = providerStatusText();
-  $('#chatStatus').textContent = needsKey() ? 'Template mode — add a key for AI chat' : providerStatusText();
+  $('#chatStatus').textContent = needsKey() ? 'Template mode, add a key for AI chat' : providerStatusText();
   const aiBtn = $('#sidebarAiBtn');
   if (aiBtn) {
     const needs = needsKey();
@@ -143,7 +143,7 @@ const PRESETS = {
   agency: {
     businessName: 'Northbeam Studio',
     tagline: 'Brands and websites people remember',
-    description: 'A design studio in Bengaluru helping ambitious teams launch brands and websites that earn attention — strategy first, decoration last.',
+    description: 'A design studio in Bengaluru helping ambitious teams launch brands and websites that earn attention, strategy first, decoration last.',
     city: 'Bengaluru',
     email: 'studio@northbeam.example',
     industry: 'agency',
@@ -153,7 +153,7 @@ const PRESETS = {
   photographer: {
     businessName: 'Aarav Mehta',
     tagline: 'Wedding and portrait photography, shot quietly and honestly',
-    description: 'A Chennai photographer specialising in candid weddings and unposed portraits — full-day coverage, fine-art albums, delivered in three weeks.',
+    description: 'A Chennai photographer specialising in candid weddings and unposed portraits, full-day coverage, fine-art albums, delivered in three weeks.',
     city: 'Chennai',
     email: 'hello@aaravmehta.example',
     industry: 'portfolio',
@@ -241,7 +241,7 @@ function briefFromText(text, base) {
 }
 
 // ---------- projects ----------
-const GREETING = 'Hi — describe the website you want, or ask for a change to the current one. Add your own AI key in AI settings for full chat generation, or use the template brief in the sidebar — no key needed. Either way every result is designed from tokens, hardened, and audited before you export it.';
+const GREETING = 'Hi, describe the website you want, or ask for a change to the current one. Add your own AI key in AI settings for full chat generation, or use the template brief in the sidebar, no key needed. Either way every result is designed from tokens, hardened, and audited before you export it.';
 
 function newProject(brief, name) {
   const files = buildSite({ ...brief, seed: 1 });
@@ -390,7 +390,7 @@ function renderAudit(audit) {
     <div class="audit-hero">
       <div class="audit-score">${audit.score}<small>/100</small></div>
       <div>
-        <p><strong>${audit.failed.length === 0 ? 'Clean audit — nothing to fix.' : `${audit.failed.length} finding(s) to fix.`}</strong></p>
+        <p><strong>${audit.failed.length === 0 ? 'Clean audit, nothing to fix.' : `${audit.failed.length} finding(s) to fix.`}</strong></p>
         <div class="audit-cats">${counts}</div>
       </div>
     </div>`;
@@ -578,7 +578,7 @@ function generateFromTemplate({ userText = null, note = null } = {}) {
   pushMsg(
     project,
     'assistant',
-    note ?? 'Generated from the template brief — deterministic, offline, and audit-clean. Add an AI key in AI settings if you would rather describe changes in chat.',
+    note ?? 'Generated from the template brief, deterministic, offline, and audit-clean. Add an AI key in AI settings if you would rather describe changes in chat.',
     { score: audit.score, changed: `${Object.keys(project.files).length} files` },
   );
   saveProjects();
@@ -678,15 +678,15 @@ async function sendChat(rawText) {
       if (Object.keys(backendOnly).length) {
         project.files = mergeGenerated(project.files, backendOnly);
         snapshot(project, 'Template backend added');
-        pushMsg(project, 'system', `Added the template backend (${advice.backend === 'fastapi' ? 'FastAPI' : 'Express'} + ${advice.database}) from the stack judgement — see server/README.md in the Code tab.`, null);
+        pushMsg(project, 'system', `Added the template backend (${advice.backend === 'fastapi' ? 'FastAPI' : 'Express'} + ${advice.database}) from the stack judgement, see server/README.md in the Code tab.`, null);
       }
     }
     if (parsed.files['index.html']) {
       const titleMatch = /<title>([^<]+)<\/title>/i.exec(project.files['index.html']);
-      if (titleMatch) project.name = titleMatch[1].split('—')[0].trim() || project.name;
+      if (titleMatch) project.name = titleMatch[1].split('-')[0].trim() || project.name;
     }
     let audit = auditSite(project.files);
-    const msg = pushMsg(project, 'assistant', parsed.summary || 'Done — see the preview.', {
+    const msg = pushMsg(project, 'assistant', parsed.summary || 'Done, see the preview.', {
       score: audit.score,
       changed: Object.keys(parsed.files).join(', '),
       dropped: parsed.errors.length ? parsed.errors : undefined,
@@ -695,7 +695,7 @@ async function sendChat(rawText) {
     // One automatic repair pass: the audit findings go back to the
     // model, which returns only the files it changes.
     if (audit.failed.length > 0 && (settings.agents ?? []).includes('auditor')) {
-      pushMsg(project, 'system', `Audit ${audit.score}/100 — sending ${audit.failed.length} finding(s) back for one repair pass.`, null);
+      pushMsg(project, 'system', `Audit ${audit.score}/100, sending ${audit.failed.length} finding(s) back for one repair pass.`, null);
       renderChat();
       try {
         const findings = audit.failed.map((f) => `- [${f.severity}] ${f.label}: ${f.detail}`).join('\n');
@@ -724,7 +724,7 @@ async function sendChat(rawText) {
         audit = after;
       } catch (repairErr) {
         if (repairErr?.name !== 'AbortError') {
-          msg.text += `\n\nAuto-fix pass could not complete (${repairErr.message}) — the ${audit.score}/100 result stands.`;
+          msg.text += `\n\nAuto-fix pass could not complete (${repairErr.message}), the ${audit.score}/100 result stands.`;
         }
       }
     }
@@ -772,7 +772,7 @@ $('#templateBtn').addEventListener('click', () => generateFromTemplate());
 $('#shuffleBtn').addEventListener('click', () => {
   const project = activeProject();
   project.seed = (project.seed ?? 1) + 1;
-  generateFromTemplate({ note: 'Copy shuffled with a new seed — same structure, fresh wording choices.' });
+  generateFromTemplate({ note: 'Copy shuffled with a new seed, same structure, fresh wording choices.' });
 });
 
 // ---------- projects events ----------
@@ -840,6 +840,68 @@ themeToggle?.addEventListener('click', () => {
   applyTheme(dark);
 });
 
+// Toasts (21st.dev Sonner pattern, vanilla port).
+function toast(message) {
+  const root = $('#toastRoot');
+  if (!root) return;
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = message;
+  root.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 260);
+  }, 2600);
+}
+$('#themeToggle')?.addEventListener('click', () => {
+  toast(document.documentElement.dataset.theme === 'dark' ? 'Dark theme on' : 'Light theme on');
+});
+$('#exportBtn')?.addEventListener('click', () => toast('Preparing your ZIP…'));
+$('#copyBtn')?.addEventListener('click', () => toast('Copied to clipboard'));
+
+// Command palette (21st.dev Apple Spotlight / command pattern, vanilla port).
+const commandDialog = $('#commandDialog');
+function filterCommand(query) {
+  const q = query.toLowerCase();
+  document.querySelectorAll('.cmd-item').forEach((item) => {
+    item.hidden = !item.textContent.toLowerCase().includes(q);
+  });
+}
+function openCommand() {
+  if (!commandDialog) return;
+  commandDialog.showModal();
+  const input = $('#cmdInput');
+  if (input) {
+    input.value = '';
+    filterCommand('');
+    input.focus();
+  }
+}
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    openCommand();
+  }
+});
+$('#cmdInput')?.addEventListener('input', (e) => filterCommand(e.target.value));
+$('#cmdInput')?.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const first = document.querySelector('.cmd-item:not([hidden])');
+  first?.click();
+});
+document.querySelectorAll('.cmd-item').forEach((item) => {
+  item.addEventListener('click', () => {
+    const action = item.dataset.cmd;
+    commandDialog?.close();
+    if (action === 'export') $('#exportBtn')?.click();
+    else if (action === 'new') $('#newProjectBtn')?.click();
+    else if (action === 'ai') document.querySelector('.open-settings')?.click();
+    else if (action === 'theme') $('#themeToggle')?.click();
+    else if (action === 'sidebar') $('#sidebarToggle')?.click();
+    else if (action?.startsWith('view:')) setView(action.slice(5));
+  });
+});
+
 // Composer grows with the text (to a cap), resets after send.
 const composerInput = $('#chat-input');
 composerInput?.addEventListener('input', () => {
@@ -866,7 +928,7 @@ function updateMeasureReadout() {
   if (!el || !deviceFrame) return;
   const width = deviceFrame.clientWidth;
   if (!width) {
-    // Still hidden behind the sign-in gate — retry until it has size
+    // Still hidden behind the sign-in gate, retry until it has size
     // instead of freezing on a bogus "0px wide" reading.
     if (measureRetries++ < 90) requestAnimationFrame(updateMeasureReadout);
     return;
@@ -903,8 +965,36 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.mat
     const r = el.getBoundingClientRect();
     el.style.setProperty('--mx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
     el.style.setProperty('--my', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+    if (el.classList.contains('stock-card')) {
+      const px = (e.clientX - r.left) / r.width;
+      const py = (e.clientY - r.top) / r.height;
+      el.style.transform = `perspective(700px) rotateX(${((0.5 - py) * 7).toFixed(2)}deg) rotateY(${((px - 0.5) * 9).toFixed(2)}deg)`;
+    }
   }, { passive: true });
 }
+document.addEventListener('pointerout', (e) => {
+  const card = e.target.closest?.('.stock-card');
+  if (card && !card.contains(e.relatedTarget)) card.style.transform = '';
+});
+
+// GlowCursor (React Bits port): light trails the pointer with lag.
+const glowCursor = $('#glowCursor');
+if (glowCursor && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.matchMedia('(hover: hover)').matches) {
+  let gx = window.innerWidth / 2;
+  let gy = window.innerHeight / 2;
+  let tx = gx;
+  let ty = gy;
+  document.addEventListener('pointermove', (e) => { tx = e.clientX; ty = e.clientY; }, { passive: true });
+  (function glowLoop() {
+    gx += (tx - gx) * 0.16;
+    gy += (ty - gy) * 0.16;
+    glowCursor.style.transform = `translate(${gx}px, ${gy}px) translate(-50%, -50%)`;
+    requestAnimationFrame(glowLoop);
+  })();
+} else if (glowCursor) {
+  glowCursor.remove();
+}
+
 document.addEventListener('pointerdown', (e) => {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if (!e.target.closest?.('.btn-primary')) return;
@@ -985,7 +1075,7 @@ for (const skill of SKILL_RULES) {
   const li = document.createElement('li');
   const strong = document.createElement('strong');
   strong.textContent = skill.name;
-  li.append(strong, document.createTextNode(` — ${skill.covers}`));
+  li.append(strong, document.createTextNode(`, ${skill.covers}`));
   skillsList.appendChild(li);
 }
 $('#systemPromptView').textContent = SITEFORGE_SYSTEM_PROMPT;
@@ -1019,7 +1109,7 @@ function buildAgentToggles() {
     box.type = 'checkbox';
     box.value = agent.id;
     box.checked = (settings.agents ?? []).includes(agent.id);
-    label.append(box, document.createTextNode(`${agent.name} — ${agent.role}`));
+    label.append(box, document.createTextNode(`${agent.name}, ${agent.role}`));
     wrap.appendChild(label);
   }
 }
@@ -1050,7 +1140,7 @@ $('#saveSettingsBtn').addEventListener('click', () => {
   settingsDialog.close();
   updateProviderStatus();
   const project = activeProject();
-  pushMsg(project, 'system', needsKey() ? 'AI settings saved — still no key for this provider, so chat uses template mode.' : `AI settings saved — ${providerStatusText()}.`, null);
+  pushMsg(project, 'system', needsKey() ? 'AI settings saved, still no key for this provider, so chat uses template mode.' : `AI settings saved, ${providerStatusText()}.`, null);
   saveProjects();
   renderChat();
 });
@@ -1075,7 +1165,7 @@ $('#testConnectionBtn').addEventListener('click', async () => {
       messages: [{ role: 'user', content: 'ping' }],
     });
     testResult.className = 'test-result good';
-    testResult.textContent = `Connected — reply: “${String(reply).trim().slice(0, 60)}”`;
+    testResult.textContent = `Connected, reply: “${String(reply).trim().slice(0, 60)}”`;
   } catch (err) {
     testResult.className = 'test-result bad';
     testResult.textContent = `Failed: ${err.message}`;
@@ -1099,7 +1189,7 @@ function renderHistory() {
   if (!versions.length) {
     const p = document.createElement('p');
     p.className = 'hint';
-    p.textContent = 'No checkpoints yet — generate or edit the site and one appears here.';
+    p.textContent = 'No checkpoints yet, generate or edit the site and one appears here.';
     list.appendChild(p);
   }
   for (const v of versions) {
@@ -1136,7 +1226,7 @@ function renderHistory() {
   } else if (!ghCommits.length) {
     const p = document.createElement('p');
     p.className = 'hint';
-    p.textContent = 'No commits loaded — press Refresh commits.';
+    p.textContent = 'No commits loaded, press Refresh commits.';
     commitsEl.appendChild(p);
   }
   for (const c of ghCommits) {
@@ -1239,11 +1329,11 @@ async function ghPushFlow({ createIfMissing }) {
   try {
     const existing = await ghGetSha(ghSettings.token, owner, repo, 'index.html', 'main');
     if (existing === null) {
-      if (!createIfMissing) throw new Error(`Repository ${owner}/${repo} does not exist yet — use “Create repo & push”.`);
+      if (!createIfMissing) throw new Error(`Repository ${owner}/${repo} does not exist yet, use “Create repo & push”.`);
       ghDialogStatus('Creating repository…');
       await ghCreateRepo(ghSettings.token, {
         name: repo,
-        description: `${project.name} — built with SiteForge`,
+        description: `${project.name}, built with SiteForge`,
         privateRepo: Boolean(ghSettings.privateRepo),
       });
     }
@@ -1386,9 +1476,9 @@ function renderDiagnostics() {
   const bad = !currentCheck.ok || failures.length > 0;
   el.className = `editor-diagnostics ${bad ? 'bad' : 'ok'}`;
   if (!currentCheck.ok) {
-    el.textContent = `✗ ${currentFile}${currentCheck.line ? ` line ${currentCheck.line}` : ''}: ${currentCheck.error} — fix before saving.`;
+    el.textContent = `✗ ${currentFile}${currentCheck.line ? ` line ${currentCheck.line}` : ''}: ${currentCheck.error}, fix before saving.`;
   } else if (failures.length) {
-    el.textContent = `✗ ${failures.length} file(s) with syntax errors: ${failures.map((f) => f.file).join(', ')}. Audit ${audit.score}/100 — open a broken file to see its error.`;
+    el.textContent = `✗ ${failures.length} file(s) with syntax errors: ${failures.map((f) => f.file).join(', ')}. Audit ${audit.score}/100, open a broken file to see its error.`;
   } else {
     el.textContent = `✓ Syntax OK · Audit ${audit.score}/100${currentCheck.note ? ` · ${currentCheck.note}` : ''}`;
   }
@@ -1426,10 +1516,10 @@ function createFileFromInput() {
     input.focus();
   };
   if (!name || /[/\\]/.test(name) || name.includes('..')) return fail('File name must be a plain name like notes.txt (no folders).');
-  if (name === '.env') return fail('Refusing to create a .env file — secrets belong in server/.env on the server, created by hand there.');
+  if (name === '.env') return fail('Refusing to create a .env file, secrets belong in server/.env on the server, created by hand there.');
   const ext = name.includes('.') ? name.slice(name.lastIndexOf('.')).toLowerCase() : '';
   const special = name === '.gitignore' || name === '.env.example';
-  if (!special && !FILE_STUBS[ext]) return fail(`Unsupported extension "${ext || '(none)'}" — use .html .css .js .json .md .txt .py .sql .yml .yaml .toml.`);
+  if (!special && !FILE_STUBS[ext]) return fail(`Unsupported extension "${ext || '(none)'}", use .html .css .js .json .md .txt .py .sql .yml .yaml .toml.`);
   if ((project.files ?? {})[name] !== undefined) return fail(`“${name}” already exists in this project.`);
   project.files = { ...(project.files ?? {}), [name]: special ? '' : (FILE_STUBS[ext] ?? '') };
   snapshot(project, `Created ${name}`);
@@ -1481,7 +1571,7 @@ $('#dnaImportBtn').addEventListener('click', async () => {
       try {
         res = await fetch(url);
       } catch {
-        throw new Error('The browser was blocked from fetching that site (CORS). Use “Paste page source instead” — open the site, View Source, copy all, paste it here.');
+        throw new Error('The browser was blocked from fetching that site (CORS). Use “Paste page source instead”, open the site, View Source, copy all, paste it here.');
       }
       if (!res.ok) throw new Error(`That site returned HTTP ${res.status}.`);
       html = await res.text();
@@ -1494,9 +1584,9 @@ $('#dnaImportBtn').addEventListener('click', async () => {
     const radio = form.querySelector(`input[name="palette"][value="${id}"]`);
     if (radio) radio.checked = true;
     status.className = 'test-result good';
-    status.textContent = `Imported from ${host} — accent ${palette.accent}, display font ${fonts.display || 'inherited'}.${warnings?.length ? ` ${warnings.join(' ')}` : ''}`;
+    status.textContent = `Imported from ${host}, accent ${palette.accent}, display font ${fonts.display || 'inherited'}.${warnings?.length ? ` ${warnings.join(' ')}` : ''}`;
     generateFromTemplate({
-      note: `Design DNA imported from ${host}: palette “Imported · ${host}” selected (accent ${palette.accent}, display font ${fonts.display || '—'}, body font ${fonts.body || '—'}). The site was regenerated with it; with an AI key, new generations follow the same tokens.`,
+      note: `Design DNA imported from ${host}: palette “Imported · ${host}” selected (accent ${palette.accent}, display font ${fonts.display || '-'}, body font ${fonts.body || '-'}). The site was regenerated with it; with an AI key, new generations follow the same tokens.`,
     });
   } catch (err) {
     status.className = 'test-result bad';
@@ -1544,9 +1634,9 @@ async function handleImport(fileList) {
         saveCustomPalettes();
         buildSwatches();
         brief.paletteId = id;
-        dnaNote = ` Design DNA: accent ${palette.accent}, display font ${fonts.display || 'inherited'} — palette “Imported · ${host}” applied.${warnings?.length ? ` ${warnings.join(' ')}` : ''}`;
+        dnaNote = ` Design DNA: accent ${palette.accent}, display font ${fonts.display || 'inherited'}, palette “Imported · ${host}” applied.${warnings?.length ? ` ${warnings.join(' ')}` : ''}`;
       } catch {
-        // no colours found in imported code — keep the chosen palette
+        // no colours found in imported code, keep the chosen palette
       }
     }
 
@@ -1566,7 +1656,7 @@ async function handleImport(fileList) {
     project.chat = [{
       role: 'assistant',
       ts: Date.now(),
-      text: `Imported ${result.formats.join(', ') || 'files'}${brief.businessName ? ` — identified “${brief.businessName}”` : ''}${brief.city ? ` (${brief.city})` : ''}. ${hasCode ? 'Existing code files were kept and hardened (canonical security headers applied).' : 'No usable code files found — generated from the extracted brief instead.'}${dnaNote}\nStack judgement: ${adviceSummary(advice)}\n\nNext: edit files in the Code tab, iterate in chat (add an AI key for written changes), or push to GitHub from History.`,
+      text: `Imported ${result.formats.join(', ') || 'files'}${brief.businessName ? `, identified “${brief.businessName}”` : ''}${brief.city ? ` (${brief.city})` : ''}. ${hasCode ? 'Existing code files were kept and hardened (canonical security headers applied).' : 'No usable code files found, generated from the extracted brief instead.'}${dnaNote}\nStack judgement: ${adviceSummary(advice)}\n\nNext: edit files in the Code tab, iterate in chat (add an AI key for written changes), or push to GitHub from History.`,
       meta: { score: audit.score, changed: `${Object.keys(files).length} files` },
     }];
     if (result.notes.length) {
@@ -1615,7 +1705,7 @@ $('#hostingBtn').addEventListener('click', () => {
   pushMsg(
     project,
     'assistant',
-    `Hosting plan (${hosting.monthlyEstimate}): ${hosting.recommendations.map((r) => `${r.layer} → ${r.service}`).join(' · ')}. Generated .github/workflows/deploy.yml and HOSTING.md into the project — open them in the Code tab, set the secrets listed there, push, and deploy.`,
+    `Hosting plan (${hosting.monthlyEstimate}): ${hosting.recommendations.map((r) => `${r.layer} → ${r.service}`).join(' · ')}. Generated .github/workflows/deploy.yml and HOSTING.md into the project, open them in the Code tab, set the secrets listed there, push, and deploy.`,
     { changed: 'HOSTING.md, .github/workflows/deploy.yml' },
   );
   currentFile = 'HOSTING.md';
@@ -1645,7 +1735,7 @@ function renderInstalledSkills() {
     const text = document.createElement('span');
     const strong = document.createElement('strong');
     strong.textContent = skill.name;
-    text.append(strong, document.createTextNode(` — ${skill.description || 'from GitHub'}`));
+    text.append(strong, document.createTextNode(`, ${skill.description || 'from GitHub'}`));
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'btn btn-ghost btn-small';
@@ -1676,7 +1766,7 @@ $('#addSkillBtn').addEventListener('click', async () => {
     saveSkills();
     renderInstalledSkills();
     status.className = 'test-result good';
-    status.textContent = `Installed “${skill.name}” — it now joins every AI prompt.`;
+    status.textContent = `Installed “${skill.name}”, it now joins every AI prompt.`;
     $('#skillUrl').value = '';
   } catch (err) {
     status.className = 'test-result bad';
@@ -1706,7 +1796,7 @@ function renderMcpList() {
     const text = document.createElement('span');
     const strong = document.createElement('strong');
     strong.textContent = entry.name;
-    text.append(strong, document.createTextNode(` — ${entry.url}${entry.status ? ` · ${entry.status}` : ''}`));
+    text.append(strong, document.createTextNode(`, ${entry.url}${entry.status ? ` · ${entry.status}` : ''}`));
     const testBtn = document.createElement('button');
     testBtn.type = 'button';
     testBtn.className = 'btn btn-ghost btn-small';
@@ -1827,12 +1917,12 @@ async function insertImageAsset({ blob = null, remoteUrl = null, alt = '', slot,
   pushMsg(
     project,
     'system',
-    `Image inserted into ${slot === 'hero' ? 'the hero' : `gallery slot ${slot.slice(8)}`}${credit ? ` — ${credit}` : ''}${remoteUrl ? ' (hotlinked — the site CSP may block it; download and upload to embed properly)' : ''}`,
+    `Image inserted into ${slot === 'hero' ? 'the hero' : `gallery slot ${slot.slice(8)}`}${credit ? `, ${credit}` : ''}${remoteUrl ? ' (hotlinked, the site CSP may block it; download and upload to embed properly)' : ''}`,
     null,
   );
   const saved = saveProjects();
   if (saved === false) {
-    pushMsg(project, 'system', 'Warning: browser storage is full — export a ZIP or push to GitHub to keep this image.', null);
+    pushMsg(project, 'system', 'Warning: browser storage is full, export a ZIP or push to GitHub to keep this image.', null);
     saveProjects();
   }
   renderAll();
@@ -1856,7 +1946,7 @@ $('#imgGenBtn').addEventListener('click', async () => {
     imgStatus('Describe the image first.', 'bad');
     return;
   }
-  imgStatus('Generating… (this uses your provider key and can take 10–30 seconds)');
+  imgStatus('Generating… (this uses your provider key and can take 10-30 seconds)');
   try {
     const result = await generateImage({
       providerId: settings.providerId,
@@ -1873,7 +1963,7 @@ $('#imgGenBtn').addEventListener('click', async () => {
       blob = await res.blob();
     }
     const ok = await insertImageAsset({ blob, alt: prompt, slot: currentImgSlot() });
-    if (ok) imgStatus('Inserted — check the Preview tab.', 'good');
+    if (ok) imgStatus('Inserted, check the Preview tab.', 'good');
   } catch (err) {
     imgStatus(err.message, 'bad');
   }
@@ -1887,10 +1977,10 @@ $('#stockSearchBtn').addEventListener('click', async () => {
   try {
     const results = await searchStock($('#stockQuery').value);
     if (!results.length) {
-      imgStatus('No photos found — try different words.', 'bad');
+      imgStatus('No photos found, try different words.', 'bad');
       return;
     }
-    imgStatus(`Found ${results.length} photos — pick one to insert into the selected slot.`, 'good');
+    imgStatus(`Found ${results.length} photos, pick one to insert into the selected slot.`, 'good');
     for (const item of results) {
       const card = document.createElement('div');
       card.className = 'stock-card';
@@ -1900,7 +1990,7 @@ $('#stockSearchBtn').addEventListener('click', async () => {
       img.loading = 'lazy';
       const meta = document.createElement('p');
       meta.className = 'stock-meta';
-      meta.textContent = `${item.title} — ${item.creator} · CC ${item.license}`;
+      meta.textContent = `${item.title}, ${item.creator} · CC ${item.license}`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btn btn-ghost btn-small';
@@ -1947,7 +2037,7 @@ $('#imgUpload').addEventListener('change', async (event) => {
       slot,
     });
   }
-  imgStatus(`Inserted ${files.length} image(s) — see the Preview tab.`, 'good');
+  imgStatus(`Inserted ${files.length} image(s), see the Preview tab.`, 'good');
 });
 
 // ---------- accounts (full server mode) ----------
@@ -2026,7 +2116,7 @@ $('#gateForm')?.addEventListener('submit', async (event) => {
   const errEl = $('#gateError');
   errEl.textContent = '';
   if (!serverMode) {
-    errEl.textContent = 'Accounts need the full server — run start-full.bat, or continue as guest below.';
+    errEl.textContent = 'Accounts need the full server, run start-full.bat, or continue as guest below.';
     return;
   }
   const body = {
@@ -2091,7 +2181,7 @@ $('#logoutBtn')?.addEventListener('click', async () => {
   try {
     await apiFetch('/api/auth/logout', { method: 'POST' });
   } catch {
-    // already signed out server-side — the UI updates regardless
+    // already signed out server-side, the UI updates regardless
   }
   currentUser = null;
   renderAuthArea();
@@ -2131,7 +2221,7 @@ $('#authForm')?.addEventListener('submit', async (event) => {
   if (!serverMode) {
     const note = $('#authModeNote');
     if (note) note.hidden = false;
-    errEl.textContent = 'Accounts need the full server — see the note below.';
+    errEl.textContent = 'Accounts need the full server, see the note below.';
     return;
   }
   const body = {
@@ -2173,13 +2263,13 @@ async function syncAfterLogin() {
         });
         knownServerIds.add(p.id);
       }
-      pushMsg(activeProject(), 'system', 'Account connected — your projects on this browser were uploaded to your server.', null);
+      pushMsg(activeProject(), 'system', 'Account connected, your projects on this browser were uploaded to your server.', null);
     }
     saveProjects();
     applyBrief(activeProject().brief);
     renderAll();
   } catch {
-    // offline or server gone — stay in local mode
+    // offline or server gone, stay in local mode
   }
 }
 
@@ -2221,7 +2311,7 @@ function queueServerSync() {
       renderAuthArea();
       await syncAfterLogin();
     }
-    // No session: stay on the gate — the workspace is never shown
+    // No session: stay on the gate, the workspace is never shown
     // (and synced data never loads) before sign-in.
   } catch {
     // stay on the gate
