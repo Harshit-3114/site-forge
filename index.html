@@ -76,7 +76,6 @@
         <h1 class="brand-name">SiteForge</h1>
         <button class="btn btn-ghost btn-small" id="sidebarToggle" type="button" aria-label="Collapse sidebar" aria-expanded="true">Hide</button>
       </div>
-      <p class="project-name side-project-name" id="projectName">Untitled site</p>
       <div class="account-nav" id="accountNav" hidden>
         <button type="button" class="btn btn-ghost btn-small account-back" id="accountBackBtn">← Back to builder</button>
         <h2 class="account-nav-title">Account</h2>
@@ -92,6 +91,7 @@
       <details class="side-details builder-nav-item" open>
         <summary class="side-h side-summary">Projects</summary>
         <div class="side-details-body">
+          <p class="project-name side-project-name" id="projectName">Untitled site</p>
           <button class="btn btn-ghost btn-full" id="newProjectBtn" type="button">+ New project</button>
           <div class="project-list" id="projectList"></div>
         </div>
@@ -125,7 +125,7 @@
       </details>
 
       <details class="side-section template-brief builder-nav-item" id="templateBrief">
-        <summary class="side-h side-summary">Template brief <span class="summary-note">no AI key needed</span></summary>
+        <summary class="side-h side-summary">Template brief</summary>
         <form id="brief-form">
           <label class="field">
             <span>Business name</span>
@@ -209,8 +209,10 @@
     <section class="chatpane" aria-label="Chat">
       <div class="chat-head">
         <h2>Chat</h2>
-        <button type="button" class="chat-status" id="chatStatus" aria-label="AI provider status. Open account AI settings">Template mode</button>
-        <button class="btn btn-ghost btn-small" id="clearChatBtn" type="button">Clear chat</button>
+        <span class="chat-head-actions">
+          <button type="button" class="chat-status" id="chatStatus" aria-label="AI provider status. Open account AI settings">Template mode</button>
+          <button class="btn btn-ghost btn-small" id="clearChatBtn" type="button">Clear chat</button>
+        </span>
       </div>
       <div class="chat-log" id="chatLog" role="log" aria-label="Chat messages"></div>
       <div class="chat-examples" id="chatExamples">
@@ -597,6 +599,5 @@
     </div>
   </dialog>
   <div id="toastRoot" aria-live="polite"></div>
-  <div id="glowCursor" aria-hidden="true"></div>
 </body>
 </html>

@@ -245,14 +245,27 @@ function briefFromText(text, base) {
 // ---------- projects ----------
 const GREETING = 'Hi, describe the website you want, or ask for a change to the current one. The examples below generate instantly with no key. Add your own AI key in Account for full chat generation.';
 
-function newProject(brief, name) {
-  const files = buildSite({ ...brief, seed: 1 });
+const EMPTY_MARKER = 'Nothing here yet';
+const BLANK_BRIEF = {
+  businessName: '', tagline: '', description: '', city: '', email: '',
+  industry: 'local', dataNeeds: 'auto', paletteId: 'industrial',
+  sections: { services: false, gallery: false, testimonials: false, pricing: false, faq: false, contact: true },
+};
+function emptyFiles() {
+  return {
+    'index.html': '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Untitled site</title><meta name="description" content="Nothing here yet. Describe a website in chat to generate it."><link rel="stylesheet" href="styles.css"></head><body><main><h1>Nothing here yet</h1><p>Describe the website you want in chat, pick an example, or open the Template brief in the sidebar. Your generated site will appear here.</p></main></body></html>',
+    'styles.css': 'body{font-family:system-ui,-apple-system,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;color:#54524c;background:#f7f7f4}main{max-width:26rem;text-align:center;padding:2rem}h1{color:#141414;font-size:1.6rem;margin:0 0 .6rem}p{line-height:1.6}',
+  };
+}
+function newProject(brief, name, opts = {}) {
+  const files = opts.blank ? emptyFiles() : buildSite({ ...brief, seed: 1 });
   return {
     id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     name: name || brief.businessName?.trim() || 'Untitled site',
     createdAt: Date.now(),
     updatedAt: Date.now(),
     seed: 1,
+    blank: Boolean(opts.blank),
     touchedByAi: false,
     brief,
     files,
@@ -265,6 +278,14 @@ let store = loadJson(PROJECTS_KEY, null);
 if (!store || !Array.isArray(store.projects) || store.projects.length === 0) {
   const first = newProject(readBriefForm());
   store = { projects: [first], activeId: first.id };
+}
+// Blank projects recreated by older builds got a generic template site;
+// convert untouched ones back to a genuinely empty canvas.
+for (const p of store.projects) {
+  if (p.name === 'Untitled site' && (p.chat?.length ?? 0) <= 1 && String(p.files?.['index.html'] ?? '').includes('Your Business')) {
+    p.files = emptyFiles();
+    p.blank = true;
+  }
 }
 let currentFile = 'index.html';
 
@@ -319,12 +340,7 @@ function renderProjects() {
         // Last project deleted: start genuinely blank. Re-reading the
         // template form here used to resurrect the deleted project from
         // its bakery defaults, so the delete looked like it did nothing.
-        const blankBrief = {
-          businessName: '', tagline: '', description: '', city: '', email: '',
-          industry: 'local', dataNeeds: 'auto', paletteId: 'industrial',
-          sections: { services: false, gallery: false, testimonials: false, pricing: false, faq: false, contact: true },
-        };
-        const fresh = newProject(blankBrief);
+        const fresh = newProject(BLANK_BRIEF, undefined, { blank: true });
         store.projects = [fresh];
         store.activeId = fresh.id;
       } else if (store.activeId === p.id) {
@@ -436,8 +452,19 @@ function renderPreviewAndAudit() {
   previewFrame.style.opacity = '0';
   previewFrame.srcdoc = inlineForPreview(files);
   const audit = auditSite(files);
-  scorePill.textContent = `Audit ${audit.score}/100`;
-  scorePill.dataset.grade = gradeFor(audit.score);
+  const isEmpty = String(files['index.html'] ?? '').includes(EMPTY_MARKER);
+  if (isEmpty) {
+    scorePill.textContent = 'No site yet';
+    scorePill.removeAttribute('data-grade');
+  } else {
+    scorePill.textContent = `Audit ${audit.score}/100`;
+    scorePill.dataset.grade = gradeFor(audit.score);
+  }
+  const exportBtnEl = $('#exportBtn');
+  if (exportBtnEl) {
+    exportBtnEl.disabled = isEmpty;
+    exportBtnEl.title = isEmpty ? 'Generate a site first, then export' : '';
+  }
   renderFiles();
   renderCode();
   renderAudit(audit);
@@ -800,10 +827,11 @@ $('#shuffleBtn').addEventListener('click', () => {
 // ---------- projects events ----------
 $('#newProjectBtn').addEventListener('click', () => {
   persistBriefFromForm();
-  const project = newProject(readBriefForm());
+  const project = newProject(BLANK_BRIEF, undefined, { blank: true });
   store.projects.unshift(project);
   store.activeId = project.id;
   currentFile = 'index.html';
+  applyBrief(BLANK_BRIEF);
   saveProjects();
   renderAll();
   chatInput.focus();
@@ -1132,24 +1160,6 @@ document.addEventListener('pointerout', (e) => {
   const card = e.target.closest?.('.stock-card');
   if (card && !card.contains(e.relatedTarget)) card.style.transform = '';
 });
-
-// GlowCursor (React Bits port): light trails the pointer with lag.
-const glowCursor = $('#glowCursor');
-if (glowCursor && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.matchMedia('(hover: hover)').matches) {
-  let gx = window.innerWidth / 2;
-  let gy = window.innerHeight / 2;
-  let tx = gx;
-  let ty = gy;
-  document.addEventListener('pointermove', (e) => { tx = e.clientX; ty = e.clientY; }, { passive: true });
-  (function glowLoop() {
-    gx += (tx - gx) * 0.16;
-    gy += (ty - gy) * 0.16;
-    glowCursor.style.transform = `translate(${gx}px, ${gy}px) translate(-50%, -50%)`;
-    requestAnimationFrame(glowLoop);
-  })();
-} else if (glowCursor) {
-  glowCursor.remove();
-}
 
 document.addEventListener('pointerdown', (e) => {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;

@@ -79,7 +79,7 @@ refract.
 | Dock | https://reactbits.dev/components/dock | Ported — landing nav neighbour magnification (CSS) |
 | ElasticSlider | https://reactbits.dev/components/elastic-slider | Ported (lite) — spring pop on segmented active state |
 | Aurora | https://reactbits.dev/backgrounds/aurora | Ported — drifting aurora layer behind hero glass |
-| GlowCursor | https://reactbits.dev/animations/glow-cursor | Ported — lag-trailing red glow in the builder |
+| GlowCursor | https://reactbits.dev/animations/glow-cursor | Removed — read as a pink stain over functional UI in the declutter sweep |
 | CountUp | https://reactbits.dev/text-animations/count-up | Catalogued — audit score count-up candidate |
 | CurvedLoop | https://reactbits.dev/text-animations/curved-loop | Catalogued — curved text path for gate panel |
 | DepthText | https://reactbits.dev/text-animations/depth-text | Catalogued — needs variable font |
