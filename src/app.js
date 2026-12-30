@@ -1000,8 +1000,10 @@ $('#showSidebarBtn')?.addEventListener('click', () => $('#sidebarToggle')?.click
 function syncAccountEntry() {
   const sub = $('#accountEntrySub');
   if (!sub) return;
-  sub.textContent = currentUser
-    ? currentUser.email
+  let user = null;
+  try { user = currentUser; } catch { /* before declaration during init */ }
+  sub.textContent = user
+    ? user.email
     : (needsKey() ? 'Sign in · Add an AI key' : 'Sign in · AI connected');
 }
 function setAccountView(view) {
@@ -1054,7 +1056,6 @@ document.addEventListener('keydown', (e) => {
 });
 $('#securitySessionsBtn')?.addEventListener('click', () => $('#sessionsBtn')?.click());
 $('#securityPasswordBtn')?.addEventListener('click', () => $('#sessionsBtn')?.click());
-syncAccountEntry();
 
 $('#sidebarToggle')?.addEventListener('click', () => {
   const layout = $('.layout3');
