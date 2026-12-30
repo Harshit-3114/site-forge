@@ -459,6 +459,12 @@ function renderPreviewAndAudit() {
   } else {
     scorePill.textContent = `Audit ${audit.score}/100`;
     scorePill.dataset.grade = gradeFor(audit.score);
+    if (scorePill.dataset.scoreVal && scorePill.dataset.scoreVal !== String(audit.score)) {
+      scorePill.classList.remove('flash');
+      void scorePill.offsetWidth;
+      scorePill.classList.add('flash');
+    }
+    scorePill.dataset.scoreVal = String(audit.score);
   }
   const exportBtnEl = $('#exportBtn');
   if (exportBtnEl) {
