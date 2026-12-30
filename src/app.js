@@ -935,9 +935,17 @@ document.addEventListener('keydown', (e) => {
 });
 $('#cmdInput')?.addEventListener('input', (e) => filterCommand(e.target.value));
 $('#cmdInput')?.addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter') return;
-  const first = document.querySelector('.cmd-item:not([hidden])');
-  first?.click();
+  const visible = [...document.querySelectorAll('.cmd-item:not([hidden])')];
+  if (e.key === 'Enter') {
+    visible[0]?.click();
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const idx = visible.indexOf(document.activeElement);
+    const next = e.key === 'ArrowDown'
+      ? visible[Math.min(idx + 1, visible.length - 1)] ?? visible[0]
+      : visible[Math.max(idx - 1, 0)] ?? visible[visible.length - 1];
+    next?.focus();
+  }
 });
 document.querySelectorAll('.cmd-item').forEach((item) => {
   item.addEventListener('click', () => {
@@ -999,7 +1007,7 @@ function initSplitter(el, kind) {
   const clampPx = (v) => Math.min(max, Math.max(min, Math.round(v)));
   const baseWidth = () => (isSidebar ? $('.sidebar') : $('.chatpane'))?.getBoundingClientRect().width || (isSidebar ? 264 : 480);
   el.addEventListener('pointerdown', (e) => {
-    if (window.innerWidth <= 1250 || bxLayout.classList.contains('sidebar-collapsed') || bxLayout.classList.contains('account-mode')) return;
+    if (window.innerWidth <= 900 || bxLayout.classList.contains('sidebar-collapsed') || bxLayout.classList.contains('account-mode')) return;
     e.preventDefault();
     bxLayout.style.transition = 'none';
     el.setPointerCapture(e.pointerId);

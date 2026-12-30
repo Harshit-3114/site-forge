@@ -98,8 +98,6 @@
     @keyframes shine-sweep { from { background-position: 120% 0; } to { background-position: -120% 0; } }
     .hero-sub { color: var(--muted); font-size: 1.15rem; line-height: 1.6; max-width: 36rem; margin: 0; }
     .hero-actions { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 2rem; }
-    .hero-points { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin-top: 1.6rem; color: var(--muted); font-size: 13.5px; }
-    .hero-points strong { color: var(--good); font-weight: 600; }
     .mock {
       position: relative; background: var(--glass-bg);
       backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
@@ -262,8 +260,28 @@
     .faq-item[open] summary::after { content: "-"; }
     .faq-item p { color: var(--muted); line-height: 1.65; margin: .7rem 0 0; max-width: 62ch; }
 
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #101014; --panel: #1e1e24; --raised: #232329; --raised-2: #2d2d35;
+      --ink: #f5f5f2; --ink-hover: #ffffff; --muted: #b8b8b0; --faint: #93938b;
+      --accent: #ff6b60;
+      --line: rgba(255,255,255,.12); --line-strong: rgba(255,255,255,.26);
+      --good: #63b98a; --warn: #d9b45b; --bad: #ff8a80;
+      --glass-bg: linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06));
+      --glass-bg-soft: rgba(255,255,255,.08);
+      --glass-border: rgba(255,255,255,.2);
+      --glass-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 8px 32px rgba(0,0,0,.35);
+    }
+    :root[data-theme="dark"] .diagram svg text { fill: #f5f5f2; }
+    :root[data-theme="dark"] .diagram svg text[font-size="12"],
+    :root[data-theme="dark"] .diagram svg text[font-size="13"] { fill: #b8b8b0; }
+    :root[data-theme="dark"] .diagram svg rect { fill: #1e1e24; stroke: rgba(255,255,255,.25); }
+    :root[data-theme="dark"] .diagram svg line { stroke: #b8b8b0; }
+    :root[data-theme="dark"] .diagram svg marker path { fill: #b8b8b0; }
+    :root[data-theme="dark"] .mock-bar i { background: var(--raised-2); }
     @media (prefers-contrast: more) {
       :root { --line: rgba(20,20,20,.35); --line-strong: rgba(20,20,20,.5); --muted: #3d3b35; --faint: #4f4c44; }
+      :root[data-theme="dark"] { --line: rgba(255,255,255,.4); --line-strong: rgba(255,255,255,.55); --muted: #d8d8d0; --faint: #c2c2ba; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -282,6 +300,7 @@
         <a href="#features">Features</a>
         <a href="#how">How it works</a>
         <a href="#security">Security</a>
+        <button type="button" class="btn btn-ghost btn-small" id="landingThemeBtn" aria-pressed="false">Dark</button>
         <a class="btn btn-ghost btn-small" href="index.html">Open the builder</a>
       </nav>
     </div>
@@ -292,16 +311,11 @@
       <div class="wrap hero-grid">
         <div>
           <h1 class="rise hd1">Describe it in chat.<br>Get a site that is <span class="accent">designed, secured and audited</span>.</h1>
-          <p class="hero-sub rise hd2">SiteForge turns a sentence into a complete website, design tokens, real copy, accounts and a database when you need them, CI/CD and hosting judged by budget, graded before you ship. Bring your own AI key; it never leaves your browser except to your provider.</p>
+          <p class="hero-sub rise hd2">Describe it. Get a designed, secured, audited website with accounts, database and hosting judged for you. Bring your AI key.</p>
           <div class="hero-actions rise hd3">
             <a class="btn btn-primary magnet" href="index.html">Start building <span class="btn-arrow" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span></a>
             <a class="btn btn-ghost" href="https://github.com/Harshit-3114/site-forge" target="_blank" rel="noopener">View source</a>
           </div>
-          <p class="hero-points rise hd4">
-            <span><strong>✓</strong> 100/100 audit by construction</span>
-            <span><strong>✓</strong> Argon2id accounts &amp; httpOnly sessions</span>
-            <span><strong>✓</strong> GitHub versioning built in</span>
-          </p>
         </div>
         <div class="mock rise hd5">
           <div class="mock-inner">
@@ -494,6 +508,24 @@
     (function () {
       var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       var canHover = window.matchMedia('(hover: hover)').matches;
+
+      /* Theme synced with the builder via the same stored choice */
+      var themeBtn = document.getElementById('landingThemeBtn');
+      function applyLandingTheme(dark) {
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        if (themeBtn) {
+          themeBtn.setAttribute('aria-pressed', String(dark));
+          themeBtn.textContent = dark ? 'Light' : 'Dark';
+        }
+      }
+      var savedLandingTheme = null;
+      try { savedLandingTheme = localStorage.getItem('siteforge-theme'); } catch (e) {}
+      applyLandingTheme(savedLandingTheme === 'dark');
+      if (themeBtn) themeBtn.addEventListener('click', function () {
+        var dark = document.documentElement.dataset.theme !== 'dark';
+        try { localStorage.setItem('siteforge-theme', dark ? 'dark' : 'light'); } catch (e) {}
+        applyLandingTheme(dark);
+      });
 
       /* ScrollReveal, fade-in on entry (React Bits) */
       var els = document.querySelectorAll('.rise');

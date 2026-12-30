@@ -825,10 +825,7 @@ body[data-sidebar-mode="account"] .builder-nav-item { display: none; }
 
 /* responsive */
 @media (max-width: 1250px) {
-  .layout3 { grid-template-columns: 232px 14px minmax(0, 1fr) 14px minmax(0, 1fr); }
   .layout3.sidebar-collapsed { grid-template-columns: 0 14px minmax(0, 1fr) 14px minmax(0, 1fr); }
-  .splitter { display: none; }
-  .topbar .btn-ghost[href="landing.html"] { display: none; }
 }
 @media (max-width: 900px) {
   html, body { height: auto; }
