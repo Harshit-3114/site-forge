@@ -840,6 +840,38 @@ updateMeasureReadout();
 if (deviceFrame && 'ResizeObserver' in window) {
   new ResizeObserver(() => updateMeasureReadout()).observe(deviceFrame);
 }
+// Spotlight hover + click sparks (vanilla ports of React Bits
+// SpotlightCard / ClickSpark; 21st.dev Spotlight Card family).
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.matchMedia('(hover: hover)').matches) {
+  let spotTarget = null;
+  document.addEventListener('pointermove', (e) => {
+    const el = e.target.closest?.('.chat-example, .stock-card, .project-item');
+    if (el !== spotTarget) spotTarget = el;
+    if (!el) return;
+    if (!el.hasAttribute('data-spotlight')) el.setAttribute('data-spotlight', '');
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+    el.style.setProperty('--my', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+  }, { passive: true });
+}
+document.addEventListener('pointerdown', (e) => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!e.target.closest?.('.btn-primary')) return;
+  for (let i = 0; i < 10; i++) {
+    const spark = document.createElement('span');
+    spark.className = 'spark';
+    spark.style.left = `${e.clientX}px`;
+    spark.style.top = `${e.clientY}px`;
+    document.body.appendChild(spark);
+    const angle = (i / 10) * Math.PI * 2 + Math.random() * 0.5;
+    const dist = 24 + Math.random() * 22;
+    spark.animate([
+      { transform: `translate(-50%, -50%) rotate(${angle}rad) translateY(0)`, opacity: 1 },
+      { transform: `translate(-50%, -50%) rotate(${angle}rad) translateY(${-dist}px)`, opacity: 0 },
+    ], { duration: 420 + Math.random() * 140, easing: 'cubic-bezier(0, 0, 0.2, 1)' }).onfinish = () => spark.remove();
+  }
+});
+
 window.addEventListener('resize', () => {
   clearTimeout(measureTimer);
   measureTimer = setTimeout(updateMeasureReadout, 120);
