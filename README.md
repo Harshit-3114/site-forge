@@ -23,7 +23,7 @@ Local-first and dependency-free. Your briefs, projects, chats and keys live in `
 
 ```bash
 npm run dev     # http://localhost:4173
-npm test        # 81 tests: generator, audit, AI adapters, GitHub client, backends, importer, hosting, skills, MCP
+npm test        # 92 tests: generator, audit, AI adapters, GitHub client, backends, importer, hosting, skills, MCP, images
 ```
 
 Windows: double-click **`start.bat`** — it checks for Node, opens the builder in your browser, and starts the dev server.
@@ -62,6 +62,14 @@ Setup for a generated site is in its `server/README.md`: install deps, copy `.en
 - **CI/CD + hosting by budget** — History tab: pick a monthly budget and traffic, get service recommendations (Cloudflare Pages, Fly.io, Render, Neon…), a generated `.github/workflows/deploy.yml`, and a `HOSTING.md` runbook with secrets checklist and launch steps.
 - **Skills from GitHub** — paste a repo or `SKILL.md` URL in AI settings; its instructions join the system prompt for every generation. Managed locally, removable anytime.
 - **MCP connectors** — register MCP endpoints and Test them (initialize handshake + tools/list) from the browser. Full tool execution needs a server-side bridge (many MCP servers block browser CORS) — the registry and diagnostics are honest about reachability instead of pretending.
+
+## Images (AI, stock, or yours)
+
+The Images tab puts real pictures into the hero and gallery slots, three ways — every insert is downscaled, self-hosted as an `assets/` file, and given alt text + dimensions, so the audit stays at 100 and the CSP never needs hotlinking:
+
+- **AI generate (BYOK)** — uses your own provider key: OpenAI image models, Gemini image generation, or OpenRouter image models. Type a prompt, pick a slot, generate.
+- **Stock photos** — keyless Creative-Commons search via Openverse. Picks are downloaded and embedded locally with creator/licence credit kept (hotlink fallback only if the download is blocked, and the UI says so).
+- **Upload yours** — your photos, downscaled in-browser. Multiple files fill Gallery 1–3 in order.
 
 ## Bring your own key
 
@@ -114,6 +122,7 @@ src/validate.js       Compiler diagnostics: JS/CSS/JSON/HTML syntax with line nu
 src/hosting.js        Budget-based hosting advice + deploy workflow + HOSTING.md runbook
 src/skills.js         GitHub SKILL.md fetching/parsing for prompt extension
 src/mcp.js            MCP connector handshake test (initialize + tools/list)
+src/images.js         AI image generation (BYOK), Openverse stock search, slot insertion
 src/zip.js            Dependency-free stored-ZIP writer (CRC32)
 start.bat             Windows launcher (checks Node, opens the builder)
 src/app.js            UI wiring: projects, chat, repair loop, editor, GitHub, export

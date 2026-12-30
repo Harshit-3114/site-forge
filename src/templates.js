@@ -271,6 +271,8 @@ h3 { font-size: 1.15rem; }
   border: 1px solid var(--line);
 }
 .hero-art span { font-family: var(--font-display); font-size: clamp(4rem, 10vw, 7rem); font-weight: 800; color: var(--ink); opacity: .92; }
+.hero-art-img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); display: block; }
+.tile-art-img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
 .section { padding-block: var(--section-pad); border-top: 1px solid var(--line); }
 .section-head { max-width: 42rem; margin-bottom: 2.2rem; }
 .section-head p { color: var(--muted); margin: 0; }

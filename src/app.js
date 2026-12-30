@@ -24,6 +24,9 @@ import { validateFile, validateProject } from './validate.js';
 import { adviseHosting, deployWorkflow, hostingPlanMd } from './hosting.js';
 import { fetchSkill } from './skills.js';
 import { testConnector, describeConnectorResult } from './mcp.js';
+import {
+  generateImage, searchStock, insertImageIntoHtml, fitDimensions, slugifyPrompt,
+} from './images.js';
 import { addSnapshot, cloneFiles } from './versions.js';
 import {
   ghGetUser, ghCreateRepo, ghGetSha, ghPushFiles, ghListCommits, ghFilesAtRef, ghEnablePages, pagesUrl,
@@ -67,8 +70,10 @@ function loadJson(key, fallback) {
 function saveJson(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
     // storage full/unavailable — the session still works in memory
+    return false;
   }
 }
 
@@ -256,7 +261,7 @@ function activeProject() {
   return store.projects.find((p) => p.id === store.activeId) ?? store.projects[0];
 }
 function saveProjects() {
-  saveJson(PROJECTS_KEY, store);
+  return saveJson(PROJECTS_KEY, store);
 }
 function touch(project) {
   project.updatedAt = Date.now();
@@ -743,7 +748,7 @@ $('#newProjectBtn').addEventListener('click', () => {
 const viewButtons = [...document.querySelectorAll('[data-view]')];
 function setView(view) {
   for (const btn of viewButtons) btn.setAttribute('aria-pressed', String(btn.dataset.view === view));
-  for (const pane of ['preview', 'code', 'audit', 'history']) {
+  for (const pane of ['preview', 'code', 'audit', 'history', 'images']) {
     document.getElementById(`pane-${pane}`).hidden = pane !== view;
   }
   document.getElementById('deviceSeg').style.visibility = view === 'preview' ? 'visible' : 'hidden';
@@ -1565,6 +1570,202 @@ $('#addMcpBtn').addEventListener('click', () => {
   $('#mcpUrl').value = '';
 });
 renderMcpList();
+
+// ---------- images: AI (BYOK), stock, upload ----------
+let imageCounter = 0;
+
+function imgStatus(text, cls = '') {
+  const el = $('#imgStatus');
+  if (el) {
+    el.className = `test-result ${cls}`;
+    el.textContent = text;
+  }
+}
+function currentImgSlot() {
+  return $('#imgSlot')?.value || 'hero';
+}
+
+async function blobToDataUri(blob, max = 800) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('That file is not a readable image.'));
+      el.src = url;
+    });
+    const { width, height } = fitDimensions(img.naturalWidth, img.naturalHeight, max);
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+    return { dataUri: canvas.toDataURL('image/jpeg', 0.82), width, height };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function base64ToBlob(b64, mime) {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: mime || 'image/png' });
+}
+
+async function insertImageAsset({ blob = null, remoteUrl = null, alt = '', slot, credit = '' }) {
+  const project = activeProject();
+  let src = remoteUrl;
+  let width = 800;
+  let height = 600;
+  if (blob) {
+    try {
+      const converted = await blobToDataUri(blob);
+      width = converted.width;
+      height = converted.height;
+      imageCounter += 1;
+      const fname = `assets/${slot === 'hero' ? 'hero' : slot}-${slugifyPrompt(alt)}-${imageCounter}.jpg`;
+      project.files = { ...(project.files ?? {}), [fname]: converted.dataUri };
+      src = fname;
+    } catch (err) {
+      imgStatus(`Could not process that image: ${err.message}`, 'bad');
+      return false;
+    }
+  }
+  const res = insertImageIntoHtml(project.files?.['index.html'] ?? '', slot, {
+    src, alt: String(alt).slice(0, 140), width, height,
+  });
+  if (!res.ok) {
+    imgStatus(res.message, 'bad');
+    return false;
+  }
+  project.files = { ...project.files, 'index.html': res.html };
+  snapshot(project, `Added image (${slot})`);
+  touch(project);
+  pushMsg(
+    project,
+    'system',
+    `Image inserted into ${slot === 'hero' ? 'the hero' : `gallery slot ${slot.slice(8)}`}${credit ? ` — ${credit}` : ''}${remoteUrl ? ' (hotlinked — the site CSP may block it; download and upload to embed properly)' : ''}`,
+    null,
+  );
+  const saved = saveProjects();
+  if (saved === false) {
+    pushMsg(project, 'system', 'Warning: browser storage is full — export a ZIP or push to GitHub to keep this image.', null);
+    saveProjects();
+  }
+  renderAll();
+  return true;
+}
+
+// source tabs
+document.querySelectorAll('[data-imgsrc]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-imgsrc]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    document.querySelectorAll('.img-panel').forEach((p) => {
+      p.hidden = p.dataset.panel !== btn.dataset.imgsrc;
+    });
+  });
+});
+
+// AI generation with the user's own key
+$('#imgGenBtn').addEventListener('click', async () => {
+  const prompt = $('#imgPrompt').value.trim();
+  if (!prompt) {
+    imgStatus('Describe the image first.', 'bad');
+    return;
+  }
+  imgStatus('Generating… (this uses your provider key and can take 10–30 seconds)');
+  try {
+    const result = await generateImage({
+      providerId: settings.providerId,
+      apiKey: settings.apiKey,
+      imageModel: $('#imgModel').value.trim(),
+      prompt,
+    });
+    let blob;
+    if (result.base64) {
+      blob = base64ToBlob(result.base64, result.mime);
+    } else {
+      const res = await fetch(result.url);
+      if (!res.ok) throw new Error(`Generated image download failed (HTTP ${res.status}).`);
+      blob = await res.blob();
+    }
+    const ok = await insertImageAsset({ blob, alt: prompt, slot: currentImgSlot() });
+    if (ok) imgStatus('Inserted — check the Preview tab.', 'good');
+  } catch (err) {
+    imgStatus(err.message, 'bad');
+  }
+});
+
+// stock search (Openverse, no key)
+$('#stockSearchBtn').addEventListener('click', async () => {
+  const grid = $('#stockResults');
+  grid.replaceChildren();
+  imgStatus('Searching stock…');
+  try {
+    const results = await searchStock($('#stockQuery').value);
+    if (!results.length) {
+      imgStatus('No photos found — try different words.', 'bad');
+      return;
+    }
+    imgStatus(`Found ${results.length} photos — pick one to insert into the selected slot.`, 'good');
+    for (const item of results) {
+      const card = document.createElement('div');
+      card.className = 'stock-card';
+      const img = document.createElement('img');
+      img.src = item.thumb;
+      img.alt = item.title;
+      img.loading = 'lazy';
+      const meta = document.createElement('p');
+      meta.className = 'stock-meta';
+      meta.textContent = `${item.title} — ${item.creator} · CC ${item.license}`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-ghost btn-small';
+      btn.textContent = 'Insert';
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        btn.textContent = 'Adding…';
+        const slot = currentImgSlot();
+        const credit = `Photo by ${item.creator} · CC ${item.license} via Openverse`;
+        try {
+          const res = await fetch(item.url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const blob = await res.blob();
+          await insertImageAsset({ blob, alt: item.title, slot, credit });
+        } catch {
+          await insertImageAsset({ remoteUrl: item.url, alt: item.title, slot, credit: `${credit} (hotlinked)` });
+        }
+        btn.disabled = false;
+        btn.textContent = 'Insert';
+      });
+      card.append(img, meta, btn);
+      grid.appendChild(card);
+    }
+  } catch (err) {
+    imgStatus(err.message, 'bad');
+  }
+});
+
+// user-supplied uploads
+$('#imgUpload').addEventListener('change', async (event) => {
+  const files = [...(event.target.files ?? [])];
+  event.target.value = '';
+  if (!files.length) return;
+  const baseSlot = currentImgSlot();
+  for (const [i, file] of files.entries()) {
+    let slot = baseSlot;
+    if (i > 0) {
+      const startAt = baseSlot.startsWith('gallery-') ? Number(baseSlot.slice(8)) : 1;
+      slot = `gallery-${Math.min(3, startAt + i)}`;
+    }
+    await insertImageAsset({
+      blob: file,
+      alt: file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
+      slot,
+    });
+  }
+  imgStatus(`Inserted ${files.length} image(s) — see the Preview tab.`, 'good');
+});
 
 // ---------- init ----------
 applyBrief(activeProject().brief);
