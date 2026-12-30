@@ -388,6 +388,18 @@ function siteScript(advice = {}) {
 `;
   const authHandler = advice.auth ? `
   // Sign-in / registration against the generated API (httpOnly cookie).
+  // If a session already exists, say so in both forms.
+  fetch('/api/me', { credentials: 'same-origin' })
+    .then(function (res) { return res.ok ? res.json() : null; })
+    .then(function (data) {
+      if (data && data.user) {
+        document.querySelectorAll('[data-auth-status]').forEach(function (s) {
+          s.textContent = 'Signed in as ' + data.user.email;
+        });
+      }
+    })
+    .catch(function () {});
+
   document.querySelectorAll('[data-auth-form]').forEach(function (f) {
     f.addEventListener('submit', function (event) {
       event.preventDefault();

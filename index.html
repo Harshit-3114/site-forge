@@ -22,6 +22,14 @@
     </div>
     <div class="top-actions">
       <span class="score-pill" id="scorePill" role="status" aria-label="Audit score">Audit —/100</span>
+      <span class="auth-area" id="authArea">
+        <button class="btn btn-ghost" id="loginBtn" type="button">Log in</button>
+        <button class="btn btn-primary btn-small" id="signupBtn" type="button">Sign up</button>
+      </span>
+      <span class="auth-user" id="authUser" hidden>
+        <span class="auth-email" id="authEmail"></span>
+        <button class="btn btn-ghost btn-small" id="logoutBtn" type="button">Log out</button>
+      </span>
       <button class="btn btn-ghost open-settings" type="button">AI settings</button>
       <button class="btn btn-primary" id="exportBtn" type="button">Export .zip</button>
       <a class="btn btn-ghost" href="https://github.com/Harshit-3114/site-forge" target="_blank" rel="noopener">GitHub</a>
@@ -316,6 +324,27 @@
   <footer class="builder-footer">
     <p>SiteForge — chat-to-website with house rules baked in: tokens-first design, anti-slop discipline, security headers the builder controls itself, and an audit on every result. Your API key (if you add one) never leaves this browser except to your chosen provider.</p>
   </footer>
+
+  <dialog class="settings-dialog auth-dialog" id="authDialog" aria-labelledby="authTitle" aria-describedby="authNote">
+    <h2 id="authTitle">Account</h2>
+    <p class="dialog-note" id="authNote">Sign in to sync your projects to your SiteForge server across browsers and devices. Passwords are hashed with scrypt; sessions are httpOnly cookies.</p>
+    <div class="seg" role="group" aria-label="Account mode" style="margin-bottom:1rem">
+      <button type="button" id="authTabLogin" aria-pressed="true">Log in</button>
+      <button type="button" id="authTabSignup" aria-pressed="false">Create account</button>
+    </div>
+    <form id="authForm">
+      <label class="field" id="authNameField" hidden><span>Name</span><input id="authName" type="text" autocomplete="name"></label>
+      <label class="field"><span>Email</span><input id="authEmailInput" type="email" autocomplete="email" required></label>
+      <label class="field"><span>Password</span><input id="authPassword" type="password" required minlength="10" autocomplete="current-password"></label>
+      <p class="test-result bad" id="authError" role="alert"></p>
+      <div class="dialog-actions">
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" id="closeAuthBtn" type="button">Close</button>
+        <button class="btn btn-primary" id="authSubmitBtn" type="submit">Log in</button>
+      </div>
+    </form>
+    <p class="hint" id="authModeNote" hidden>Accounts need the self-hosted full server: run <code>start-full.bat</code> (or <code>npm run start:full</code>) and open the builder from there. This static demo has nowhere to store accounts.</p>
+  </dialog>
 
   <dialog class="settings-dialog" id="githubDialog" aria-labelledby="githubTitle" aria-describedby="githubDialogNote">
     <h2 id="githubTitle">Connect GitHub</h2>

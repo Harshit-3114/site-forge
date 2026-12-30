@@ -261,7 +261,9 @@ function activeProject() {
   return store.projects.find((p) => p.id === store.activeId) ?? store.projects[0];
 }
 function saveProjects() {
-  return saveJson(PROJECTS_KEY, store);
+  const ok = saveJson(PROJECTS_KEY, store);
+  queueServerSync();
+  return ok;
 }
 function touch(project) {
   project.updatedAt = Date.now();
@@ -298,6 +300,10 @@ function renderProjects() {
     del.setAttribute('aria-label', `Delete ${p.name}`);
     del.addEventListener('click', () => {
       store.projects = store.projects.filter((x) => x.id !== p.id);
+      if (serverMode && currentUser) {
+        fetch(`/api/projects/${encodeURIComponent(p.id)}`, { method: 'DELETE', credentials: 'same-origin' }).catch(() => {});
+        knownServerIds.delete(p.id);
+      }
       if (store.projects.length === 0) {
         const fresh = newProject(readBriefForm());
         store.projects = [fresh];
@@ -507,6 +513,7 @@ function renderAll() {
   renderHistory();
   updateProviderStatus();
   updateGithubStatus();
+  renderAuthArea();
 }
 
 // ---------- generation paths ----------
@@ -1766,6 +1773,180 @@ $('#imgUpload').addEventListener('change', async (event) => {
   }
   imgStatus(`Inserted ${files.length} image(s) — see the Preview tab.`, 'good');
 });
+
+// ---------- accounts (full server mode) ----------
+let serverMode = false;
+let currentUser = null;
+const knownServerIds = new Set();
+let syncTimer = null;
+
+async function detectServerMode() {
+  try {
+    const res = await fetch('/api/health', { headers: { Accept: 'application/json' } });
+    if (!res.ok) return false;
+    const j = await res.json().catch(() => null);
+    return Boolean(j?.auth);
+  } catch {
+    return false;
+  }
+}
+
+function renderAuthArea() {
+  const area = $('#authArea');
+  const userBox = $('#authUser');
+  if (!area || !userBox) return;
+  if (currentUser) {
+    area.hidden = true;
+    userBox.hidden = false;
+    $('#authEmail').textContent = currentUser.email;
+  } else {
+    area.hidden = false;
+    userBox.hidden = true;
+  }
+}
+
+let authMode = 'login';
+function setAuthMode(mode) {
+  authMode = mode;
+  $('#authTabLogin')?.setAttribute('aria-pressed', String(mode === 'login'));
+  $('#authTabSignup')?.setAttribute('aria-pressed', String(mode === 'signup'));
+  const nameField = $('#authNameField');
+  if (nameField) nameField.hidden = mode !== 'signup';
+  const submit = $('#authSubmitBtn');
+  if (submit) submit.textContent = mode === 'signup' ? 'Create account' : 'Log in';
+  const pw = $('#authPassword');
+  if (pw) pw.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+  const err = $('#authError');
+  if (err) err.textContent = '';
+}
+
+function openAuth(mode = 'login') {
+  setAuthMode(mode);
+  const note = $('#authModeNote');
+  if (note) note.hidden = serverMode;
+  const dlg = $('#authDialog');
+  if (dlg && !dlg.open) dlg.showModal();
+  $('#authEmailInput')?.focus();
+}
+$('#loginBtn')?.addEventListener('click', () => openAuth('login'));
+$('#signupBtn')?.addEventListener('click', () => openAuth('signup'));
+$('#authTabLogin')?.addEventListener('click', () => setAuthMode('login'));
+$('#authTabSignup')?.addEventListener('click', () => setAuthMode('signup'));
+$('#closeAuthBtn')?.addEventListener('click', () => $('#authDialog')?.close());
+$('#logoutBtn')?.addEventListener('click', async () => {
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+  } catch {
+    // already signed out server-side — the UI updates regardless
+  }
+  currentUser = null;
+  renderAuthArea();
+});
+
+$('#authForm')?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const errEl = $('#authError');
+  errEl.textContent = '';
+  if (!serverMode) {
+    const note = $('#authModeNote');
+    if (note) note.hidden = false;
+    errEl.textContent = 'Accounts need the full server — see the note below.';
+    return;
+  }
+  const body = {
+    email: $('#authEmailInput').value.trim(),
+    password: $('#authPassword').value,
+  };
+  if (authMode === 'signup') body.name = $('#authName').value.trim();
+  try {
+    const res = await fetch(`/api/auth/${authMode === 'signup' ? 'register' : 'login'}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(body),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || 'Something went wrong.');
+    currentUser = j.user;
+    $('#authDialog')?.close();
+    renderAuthArea();
+    await syncAfterLogin();
+  } catch (err) {
+    errEl.textContent = err.message;
+  }
+});
+
+async function syncAfterLogin() {
+  try {
+    const res = await fetch('/api/projects', { credentials: 'same-origin' });
+    if (!res.ok) return;
+    const list = await res.json();
+    if (Array.isArray(list) && list.length) {
+      try {
+        localStorage.setItem('siteforge-projects-backup-pre-login', localStorage.getItem(PROJECTS_KEY) || '');
+      } catch {
+        // backup is best-effort
+      }
+      store = { projects: list.map((r) => r.data), activeId: list[0].id };
+      knownServerIds.clear();
+      list.forEach((r) => knownServerIds.add(r.id));
+      if (!activeProject()) store.activeId = store.projects[0]?.id;
+    } else if (store.projects?.length) {
+      for (const p of store.projects) {
+        await fetch(`/api/projects/${encodeURIComponent(p.id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ name: p.name, data: p }),
+        });
+        knownServerIds.add(p.id);
+      }
+      pushMsg(activeProject(), 'system', 'Account connected — your projects on this browser were uploaded to your server.', null);
+    }
+    saveProjects();
+    applyBrief(activeProject().brief);
+    renderAll();
+  } catch {
+    // offline or server gone — stay in local mode
+  }
+}
+
+function queueServerSync() {
+  if (!serverMode || !currentUser) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(async () => {
+    try {
+      for (const p of store.projects ?? []) {
+        await fetch(`/api/projects/${encodeURIComponent(p.id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ name: p.name, data: p }),
+        });
+        knownServerIds.add(p.id);
+      }
+    } catch {
+      // retry on the next save
+    }
+  }, 800);
+}
+
+(async () => {
+  serverMode = await detectServerMode();
+  renderAuthArea();
+  if (!serverMode) return;
+  try {
+    const res = await fetch('/api/me', { credentials: 'same-origin' });
+    if (res.ok) {
+      const j = await res.json();
+      currentUser = j.user;
+      renderAuthArea();
+      await syncAfterLogin();
+    }
+  } catch {
+    // stay in local mode
+  }
+})();
 
 // ---------- init ----------
 applyBrief(activeProject().brief);

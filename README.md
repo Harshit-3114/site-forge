@@ -23,7 +23,7 @@ Local-first and dependency-free. Your briefs, projects, chats and keys live in `
 
 ```bash
 npm run dev     # http://localhost:4173
-npm test        # 92 tests: generator, audit, AI adapters, GitHub client, backends, importer, hosting, skills, MCP, images
+npm test        # 95 tests: generator, audit, AI adapters, GitHub client, backends, importer, hosting, skills, MCP, images, accounts server
 ```
 
 Windows: double-click **`start.bat`** — it checks for Node, opens the builder in your browser, and starts the dev server.
@@ -70,6 +70,19 @@ The Images tab puts real pictures into the hero and gallery slots, three ways �
 - **AI generate (BYOK)** — uses your own provider key: OpenAI image models, Gemini image generation, or OpenRouter image models. Type a prompt, pick a slot, generate.
 - **Stock photos** — keyless Creative-Commons search via Openverse. Picks are downloaded and embedded locally with creator/licence credit kept (hotlink fallback only if the download is blocked, and the UI says so).
 - **Upload yours** — your photos, downscaled in-browser. Multiple files fill Gallery 1–3 in order.
+
+## Accounts (self-hosted full server)
+
+SiteForge itself has optional user accounts with sign-up/log-in, syncing your projects to your own server:
+
+```bash
+start-full.bat          # Windows: serves the builder + accounts on http://localhost:4173
+npm run start:full      # same, any platform (zero dependencies — Node stdlib only)
+```
+
+The full server (`server/app-server.mjs`) serves the builder and an auth API from one process: **scrypt-hashed passwords** (per-user salt, timing-safe verify), opaque session tokens in **httpOnly cookies** (hashed at rest, 7-day expiry), rate-limited auth endpoints, generic login errors, and per-user project storage (`data/store.json` — back it up; it's gitignored). Sign up in the top bar and your projects sync to the server automatically on every save; log in on another browser and they come back. On the static GitHub Pages demo there is no server, so the dialog honestly explains self-hosting instead of pretending accounts work there.
+
+Generated websites get the same treatment when the stack judgement (or the "Site data needs" choice) includes accounts: login/sign-up forms wired to a generated backend with Argon2id hashing and httpOnly-cookie sessions — ready for the user to deploy with the hosting plan above.
 
 ## Bring your own key
 
@@ -125,6 +138,8 @@ src/mcp.js            MCP connector handshake test (initialize + tools/list)
 src/images.js         AI image generation (BYOK), Openverse stock search, slot insertion
 src/zip.js            Dependency-free stored-ZIP writer (CRC32)
 start.bat             Windows launcher (checks Node, opens the builder)
+start-full.bat        Windows launcher for the accounts server
+server/app-server.mjs Zero-dependency full server: static app + scrypt auth + project sync
 src/app.js            UI wiring: projects, chat, repair loop, editor, GitHub, export
 server.mjs            Zero-dependency local dev server
 test/                 44 tests over all of the above (mocked providers/APIs, no network)

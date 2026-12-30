@@ -1,6 +1,6 @@
 {
   "name": "site-forge",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Prompt-to-website builder: describe a business, get a designed, secured, audited static website in one ZIP",
   "type": "module",
   "private": true,
@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "node server.mjs",
+    "start:full": "node server/app-server.mjs",
     "test": "node --test \"test/*.test.mjs\""
   }
 }
