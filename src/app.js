@@ -101,6 +101,7 @@ function updateProviderStatus() {
     aiBtn.classList.toggle('btn-ghost', !needs);
     aiBtn.textContent = needs ? 'Add your AI key' : 'AI settings';
   }
+  syncAccountEntry();
 }
 
 // ---------- palette swatches ----------
@@ -959,7 +960,7 @@ function initSplitter(el, kind) {
   const clampPx = (v) => Math.min(max, Math.max(min, Math.round(v)));
   const baseWidth = () => (isSidebar ? $('.sidebar') : $('.chatpane'))?.getBoundingClientRect().width || (isSidebar ? 264 : 480);
   el.addEventListener('pointerdown', (e) => {
-    if (window.innerWidth <= 1250 || bxLayout.classList.contains('sidebar-collapsed')) return;
+    if (window.innerWidth <= 1250 || bxLayout.classList.contains('sidebar-collapsed') || bxLayout.classList.contains('account-mode')) return;
     e.preventDefault();
     bxLayout.style.transition = 'none';
     el.setPointerCapture(e.pointerId);
@@ -989,6 +990,61 @@ function initSplitter(el, kind) {
 initSplitter($('#splitSidebar'), 'sidebar');
 initSplitter($('#splitChat'), 'chat');
 $('#showSidebarBtn')?.addEventListener('click', () => $('#sidebarToggle')?.click());
+
+// Account mode: sidebar swaps to settings nav, main area becomes the page.
+function syncAccountEntry() {
+  const sub = $('#accountEntrySub');
+  if (!sub) return;
+  sub.textContent = currentUser
+    ? currentUser.email
+    : (needsKey() ? 'Sign in · Add an AI key' : 'Sign in · AI connected');
+}
+function setAccountView(view) {
+  document.querySelectorAll('.account-nav-item').forEach((b) => {
+    b.setAttribute('aria-current', String(b.dataset.accountView === view));
+  });
+  document.querySelectorAll('.account-panel').forEach((p) => {
+    p.hidden = p.dataset.accountPanel !== view;
+  });
+}
+function setSidebarMode(mode) {
+  const account = mode === 'account';
+  document.body.dataset.sidebarMode = mode;
+  bxLayout?.classList.toggle('account-mode', account);
+  const page = $('#accountPage');
+  if (page) page.hidden = !account;
+  const nav = $('#accountNav');
+  if (nav) nav.hidden = !account;
+  syncAccountEntry();
+  if (account) {
+    const ai = $('#overviewAiStatus');
+    if (ai) ai.textContent = $('#providerStatus')?.textContent ?? '';
+    const gh = $('#overviewGithubStatus');
+    if (gh) gh.textContent = $('#githubStatus')?.textContent ?? '';
+  }
+  requestAnimationFrame(updateMeasureReadout);
+}
+$('#accountEntryBtn')?.addEventListener('click', () => {
+  setSidebarMode('account');
+  setAccountView('overview');
+  $('#accountBackBtn')?.focus();
+});
+$('#accountBackBtn')?.addEventListener('click', () => {
+  setSidebarMode('builder');
+  $('#accountEntryBtn')?.focus();
+});
+document.querySelectorAll('.account-nav-item').forEach((btn) => {
+  btn.addEventListener('click', () => setAccountView(btn.dataset.accountView));
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.body.dataset.sidebarMode === 'account' && !document.querySelector('dialog[open]')) {
+    setSidebarMode('builder');
+    $('#accountEntryBtn')?.focus();
+  }
+});
+$('#securitySessionsBtn')?.addEventListener('click', () => $('#sessionsBtn')?.click());
+$('#securityPasswordBtn')?.addEventListener('click', () => $('#sessionsBtn')?.click());
+syncAccountEntry();
 
 $('#sidebarToggle')?.addEventListener('click', () => {
   const layout = $('.layout3');
@@ -2147,6 +2203,7 @@ function renderAuthArea() {
     area.hidden = false;
     userBox.hidden = true;
   }
+  syncAccountEntry();
 }
 
 // The sign-in gate: the app opens here and the workspace stays

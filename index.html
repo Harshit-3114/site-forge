@@ -77,7 +77,19 @@
         <button class="btn btn-ghost btn-small" id="sidebarToggle" type="button" aria-label="Collapse sidebar" aria-expanded="true">Hide</button>
       </div>
       <p class="project-name side-project-name" id="projectName">Untitled site</p>
-      <details class="side-details" open>
+      <div class="account-nav" id="accountNav" hidden>
+        <button type="button" class="btn btn-ghost btn-small account-back" id="accountBackBtn">← Back to builder</button>
+        <h2 class="account-nav-title">Account</h2>
+        <nav class="account-nav-list" aria-label="Account">
+          <button type="button" class="account-nav-item" data-account-view="overview" aria-current="true">Overview</button>
+          <button type="button" class="account-nav-item" data-account-view="security">Sign-in and security</button>
+          <button type="button" class="account-nav-item" data-account-view="ai">AI provider</button>
+          <button type="button" class="account-nav-item" data-account-view="github">GitHub</button>
+          <button type="button" class="account-nav-item" data-account-view="integrations">Integrations</button>
+          <button type="button" class="account-nav-item" data-account-view="appearance">Appearance</button>
+        </nav>
+      </div>
+      <details class="side-details builder-nav-item" open>
         <summary class="side-h side-summary">Projects</summary>
         <div class="side-details-body">
           <button class="btn btn-ghost btn-full" id="newProjectBtn" type="button">+ New project</button>
@@ -85,25 +97,7 @@
         </div>
       </details>
 
-      <details class="side-details" open>
-        <summary class="side-h side-summary">AI provider</summary>
-        <div class="side-details-body">
-          <p class="provider-status" id="providerStatus">No AI key, template mode</p>
-          <button class="btn btn-ghost btn-small ai-cta open-settings" id="sidebarAiBtn" type="button">Add your AI key</button>
-          <p class="hint">Keys stay in this browser, sent only to your chosen provider.</p>
-        </div>
-      </details>
-
-      <details class="side-details">
-        <summary class="side-h side-summary">GitHub</summary>
-        <div class="side-details-body">
-          <p class="provider-status" id="githubStatus">GitHub not connected</p>
-          <button class="btn btn-ghost btn-small open-github" type="button">Connect GitHub</button>
-          <p class="hint">Version your site in a real repo: push, browse history, restore any commit, publish with Pages.</p>
-        </div>
-      </details>
-
-      <details class="side-details">
+      <details class="side-details builder-nav-item">
         <summary class="side-h side-summary">Design DNA</summary>
         <div class="side-details-body">
           <p class="hint hint-tight">Like a site? Paste its link, we extract its typography and colours into a palette you can build with.</p>
@@ -120,7 +114,7 @@
         </div>
       </details>
 
-      <details class="side-details import-card" id="importCard">
+      <details class="side-details builder-nav-item import-card" id="importCard">
         <summary class="side-h side-summary">Import project</summary>
         <div class="side-details-body">
           <p class="hint hint-tight">Drop a brief (Markdown), a brochure (.docx/.pdf), existing HTML/CSS/JS, or a .zip of a whole site, we extract the business details and build a project from it.</p>
@@ -130,7 +124,7 @@
         </div>
       </details>
 
-      <details class="side-section template-brief" id="templateBrief">
+      <details class="side-section template-brief builder-nav-item" id="templateBrief">
         <summary class="side-h side-summary">Template brief <span class="summary-note">no AI key needed</span></summary>
         <form id="brief-form">
           <label class="field">
@@ -197,19 +191,14 @@
           <p class="hint">Deterministic, offline, always audit-clean. Add an AI key to generate from chat instead, with the same design, security and audit rules enforced.</p>
         </form>
       </details>
-      <div class="side-account">
-        <span class="auth-area" id="authArea">
-          <button class="btn btn-ghost btn-small" id="loginBtn" type="button">Log in</button>
-          <button class="btn btn-ghost" id="signupBtn" type="button" hidden>Sign up</button>
+      <button type="button" class="account-entry builder-nav-item" id="accountEntryBtn">
+        <span>
+          <span class="account-entry-title">Account</span>
+          <span class="account-entry-sub" id="accountEntrySub">Sign in, AI, GitHub and more</span>
         </span>
-        <span class="auth-user" id="authUser" hidden>
-          <span class="auth-email" id="authEmail"></span>
-          <button class="btn btn-ghost btn-small" id="sessionsBtn" type="button">Sessions</button>
-          <button class="btn btn-ghost btn-small" id="logoutBtn" type="button">Log out</button>
-        </span>
-        <button class="btn btn-ghost btn-small" id="themeToggle" type="button" aria-pressed="false" data-tip="Toggle dark theme (⌘K for commands)">Dark</button>
-      </div>
-      <p class="side-foot-links">
+        <span class="account-entry-chev" aria-hidden="true">›</span>
+      </button>
+      <p class="side-foot-links builder-nav-item">
         <a href="landing.html">Landing page</a>
         <a href="https://github.com/Harshit-3114/site-forge" target="_blank" rel="noopener">GitHub repo</a>
       </p>
@@ -401,6 +390,65 @@
             <p class="test-result" id="imgStatus" role="status"></p>
           </div>
         </div>
+      </div>
+    </section>
+    <section class="account-page" id="accountPage" hidden aria-label="Account settings">
+      <div class="account-page-inner">
+        <section class="account-panel" data-account-panel="overview">
+          <h2 tabindex="-1">Overview</h2>
+          <p class="hint">Your account, provider and integration status in one place.</p>
+          <div class="glass-card">
+            <span class="auth-area" id="authArea">
+              <button class="btn btn-ghost btn-small" id="loginBtn" type="button">Log in</button>
+              <button class="btn btn-ghost" id="signupBtn" type="button" hidden>Sign up</button>
+            </span>
+            <span class="auth-user" id="authUser" hidden>
+              <span class="auth-email" id="authEmail"></span>
+            </span>
+            <div class="status-row"><span>AI provider</span><span id="overviewAiStatus">Template mode</span></div>
+            <div class="status-row"><span>GitHub</span><span id="overviewGithubStatus">Not connected</span></div>
+          </div>
+        </section>
+        <section class="account-panel" data-account-panel="security" hidden>
+          <h2 tabindex="-1">Sign-in and security</h2>
+          <p class="hint">Passwords are hashed, sessions are httpOnly cookies with idle and absolute expiry, and repeated failures lock the account for 15 minutes. Revoke any session you do not recognize.</p>
+          <div class="glass-card">
+            <div class="status-row"><span>Sessions</span><button class="btn btn-ghost btn-small" id="securitySessionsBtn" type="button">Manage sessions</button></div>
+            <div class="status-row"><span>Password</span><button class="btn btn-ghost btn-small" id="securityPasswordBtn" type="button">Change password</button></div>
+          </div>
+        </section>
+        <section class="account-panel" data-account-panel="ai" hidden>
+          <h2 tabindex="-1">AI provider</h2>
+          <p class="hint">Bring your own key. It stays in this browser and goes only to the provider you choose.</p>
+          <div class="glass-card">
+            <p class="provider-status" id="providerStatus">No AI key, template mode</p>
+            <button class="btn btn-ghost btn-small ai-cta open-settings" id="sidebarAiBtn" type="button">Add your AI key</button>
+            <p class="hint">OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama or any compatible endpoint. Template mode needs no key at all.</p>
+          </div>
+        </section>
+        <section class="account-panel" data-account-panel="github" hidden>
+          <h2 tabindex="-1">GitHub</h2>
+          <p class="hint">Push to a real repo, browse history, restore any commit, publish with Pages.</p>
+          <div class="glass-card">
+            <p class="provider-status" id="githubStatus">GitHub not connected</p>
+            <button class="btn btn-ghost btn-small open-github" type="button">Connect GitHub</button>
+          </div>
+        </section>
+        <section class="account-panel" data-account-panel="integrations" hidden>
+          <h2 tabindex="-1">Integrations</h2>
+          <p class="hint">MCP servers and GitHub skills live in AI settings, next to provider keys.</p>
+          <div class="glass-card">
+            <div class="status-row"><span>MCP servers</span><button class="btn btn-ghost btn-small open-settings" type="button">Open MCP settings</button></div>
+            <div class="status-row"><span>GitHub skills</span><button class="btn btn-ghost btn-small open-settings" type="button">Browse skills</button></div>
+          </div>
+        </section>
+        <section class="account-panel" data-account-panel="appearance" hidden>
+          <h2 tabindex="-1">Appearance</h2>
+          <p class="hint">Theme applies to the whole builder and is saved on this device.</p>
+          <div class="glass-card">
+            <div class="status-row"><span>Theme</span><button class="btn btn-ghost btn-small" id="themeToggle" type="button" aria-pressed="false">Dark</button></div>
+          </div>
+        </section>
       </div>
     </section>
   </main>

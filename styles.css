@@ -761,6 +761,48 @@ body:not(.auth-locked) .auth-gate { display: none !important; }
 .show-sidebar-btn { position: fixed; left: 14px; top: 14px; z-index: 65; display: none; }
 body:has(.layout3.sidebar-collapsed) .show-sidebar-btn { display: inline-flex; }
 
+/* account mode: sidebar swaps to settings nav, main area becomes the page */
+.account-entry {
+  display: flex; align-items: center; gap: .6rem; width: 100%; text-align: left;
+  padding: .7rem .8rem; margin-top: 16px; cursor: pointer; font: inherit; color: var(--ink);
+  border: 1px solid var(--glass-border); border-radius: 14px;
+  background: var(--glass-bg); backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-shadow);
+}
+.account-entry-title { display: block; font-weight: 650; font-size: 13.5px; }
+.account-entry-sub { display: block; font-size: 11.5px; color: var(--muted); margin-top: .1rem; }
+.account-entry-chev { margin-left: auto; color: var(--faint); font-size: 18px; line-height: 1; }
+.account-nav { display: grid; gap: .35rem; align-content: start; }
+.account-nav[hidden] { display: none; }
+.account-back { justify-self: start; }
+.account-nav-title { font-size: 20px; letter-spacing: -0.02em; margin: .5rem 0 .3rem; }
+.account-nav-list { display: grid; gap: 2px; margin-top: .4rem; }
+.account-nav-item {
+  display: flex; align-items: center; padding: .5rem .7rem; min-height: 40px; border-radius: 12px;
+  border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer;
+  transition: background .15s ease-out, color .15s ease-out;
+}
+.account-nav-item:hover { background: var(--raised); color: var(--ink); }
+.account-nav-item[aria-current="true"] { background: var(--raised-2); color: var(--ink); font-weight: 650; }
+body[data-sidebar-mode="account"] .builder-nav-item { display: none; }
+.layout3.account-mode .chatpane, .layout3.account-mode .stage, .layout3.account-mode .splitter { display: none; }
+.account-page { grid-column: 2 / -1; overflow-y: auto; padding: clamp(1.5rem, 4vw, 3rem); }
+.account-page[hidden] { display: none; }
+.account-page-inner { max-width: 760px; display: grid; gap: 1rem; }
+.account-panel h2 { font-size: 26px; letter-spacing: -0.025em; margin: 0 0 .4rem; }
+.account-panel[hidden] { display: none; }
+.account-panel .hint { max-width: 56ch; }
+.glass-card {
+  display: grid; gap: .8rem; padding: 1.2rem 1.3rem; border-radius: 20px;
+  background: var(--glass-bg); backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
+  border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
+}
+.status-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: .55rem 0; border-top: 1px solid var(--line); font-size: 13.5px;
+}
+.status-row > span:first-child { color: var(--muted); }
+
 /* responsive */
 @media (max-width: 1250px) {
   .layout3 { grid-template-columns: 232px 8px minmax(0, 1fr) 8px minmax(0, 1fr); }
