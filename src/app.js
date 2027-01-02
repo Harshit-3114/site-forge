@@ -2207,8 +2207,10 @@ const knownServerIds = new Set();
 let syncTimer = null;
 
 async function detectServerMode() {
+  // The static Pages demo can never answer; probing it only logs a 404.
+  if (location.hostname.endsWith('github.io')) return false;
   try {
-    const res = await fetch('/api/health', { headers: { Accept: 'application/json' } });
+    const res = await fetch('api/health', { headers: { Accept: 'application/json' } });
     if (!res.ok) return false;
     const j = await res.json().catch(() => null);
     return Boolean(j?.auth);

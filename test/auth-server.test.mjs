@@ -267,4 +267,6 @@ test('script init order: no top-level call touches a later let declaration', () 
   assert.ok(authModeDecl > -1, 'authMode declaration exists');
   assert.ok(authModeDecl < app.indexOf("setGateMode('login')"), 'authMode must be declared before the gate init call');
   assert.ok(!/^syncAccountEntry\(\);/m.test(app), 'no top-level syncAccountEntry() call (currentUser TDZ)');
+  assert.ok(app.indexOf('let currentUser') < app.indexOf('\nrenderAll();'), 'currentUser declared before the top-level renderAll() init call');
+  assert.ok(!app.includes("fetch('/api/health'"), 'health probe must be relative so subpath deploys resolve it');
 });
